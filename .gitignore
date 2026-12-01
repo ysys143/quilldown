@@ -37,3 +37,4 @@ quilldown-tauri/src/fonts/
 # OMC
 .omc/
 .cwf/
+Quilldown-android-v*.apk
