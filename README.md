@@ -321,12 +321,12 @@ xcrun stapler staple Quilldown.dmg
 
 ## Changelog
 
-### Unreleased
+### v1.2.8
 
+- Android: faster PDF viewer. The first page shows before every page is measured, pages are drawn when needed with a short look-ahead and a bounded cache, the file is read once, the viewer page is loaded while the app is idle, the last page and position are restored when you reopen a document, and a password prompt no longer stays over the next document. On the 300-page test PDF in the emulator the first page came up in about 265 ms instead of 445 ms and the sustained-scroll frame rate roughly doubled; real devices were not measured. The rendering resolution cap is 2048 px (it was 3000), so very large zooms and landscape pages can look slightly softer.
 - Hangul (`.hwp`, `.hwpx`): view and simple edits on macOS and Android with the rhwp engine; Korean composition, caret and selection, undo and redo, bold, italic, underline, size, color and alignment; saved into a `-qd` copy after a round-trip check, with optional auto-save and a prompt when leaving unsaved changes. The engine build is reproducible with `scripts/build-rhwp.sh`.
 - Android: long press a file in the Recent list for Share, Rename and Delete (delete asks first). They act on the real file when Android allows it (files picked from now on carry write access); otherwise you are told and can remove the entry from the list.
 - macOS: files dropped on an open document window now open (Markdown, text, PDF, slides, Hangul windows).
-
 - Slides: swipe to change slide, up/down by default, with a setting for left/right or both (Android settings sheet, macOS settings panel).
 - macOS: the same settings panel as Android on every window (Markdown, text, PDF, slides): a round gear in the lower right opens match system dark mode, format `.txt` as Markdown, text and background settings, the PDF save options, and a switch that hides the floating gear (it then moves into the window bar).
 
