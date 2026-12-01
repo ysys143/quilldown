@@ -96,4 +96,45 @@ final class PDFViewerDocumentTests: XCTestCase {
             XCTAssertGreaterThan(png.count, 5000)
         }
     }
+
+    func testSaveWritesACopyAndNeverTheOriginal() throws {
+        let (doc, url) = try openDoc()
+        let before = try Data(contentsOf: url)
+        let page = try XCTUnwrap(doc.pdfView.document?.page(at: 0))
+        let ink = doc.pdfView.makeInk(points: [CGPoint(x: 80, y: 600), CGPoint(x: 200, y: 620)])
+        page.addAnnotation(ink)
+        doc.registerAdded(ink, on: page, name: "Draw")
+        XCTAssertTrue(doc.unsaved)
+        let copy = try XCTUnwrap(doc.saveCopy())
+        XCTAssertEqual(copy.lastPathComponent, url.deletingPathExtension().lastPathComponent + "-qd.pdf")
+        XCTAssertEqual(try Data(contentsOf: url), before, "the original must stay byte-identical")
+        XCTAssertFalse(doc.unsaved)
+        let reopened = try XCTUnwrap(PDFDocument(url: copy))
+        XCTAssertTrue(reopened.page(at: 0)!.annotations.contains { $0.type == "Ink" && $0.userName == AnnotatingPDFView.author })
+    }
+
+    func testEraserRemovesSavedMarkupAndUndoRestoresIt() throws {
+        let (doc, _) = try openDoc()
+        let page = try XCTUnwrap(doc.pdfView.document?.page(at: 0))
+        let ink = doc.pdfView.makeInk(points: [CGPoint(x: 80, y: 600), CGPoint(x: 200, y: 620)])
+        page.addAnnotation(ink)
+        doc.registerAdded(ink, on: page, name: "Draw")
+        let copy = try XCTUnwrap(doc.saveCopy())
+        let reopened = try openDocAt(copy)
+        let p2 = try XCTUnwrap(reopened.pdfView.document?.page(at: 0))
+        let saved = try XCTUnwrap(p2.annotations.first { $0.type == "Ink" })
+        XCTAssertTrue(AnnotatingPDFView.hit(saved, at: CGPoint(x: 140, y: 610)), "a point on the stroke hits")
+        XCTAssertFalse(AnnotatingPDFView.hit(saved, at: CGPoint(x: 140, y: 700)), "a point far from the stroke misses")
+        reopened.registerRemoved(saved, from: p2, name: "Erase")
+        XCTAssertFalse(p2.annotations.contains { $0.type == "Ink" })
+        reopened.undoManager?.undo()
+        XCTAssertTrue(p2.annotations.contains { $0.type == "Ink" })
+    }
+
+    private func openDocAt(_ url: URL) throws -> PDFViewerDocument {
+        let d = PDFViewerDocument()
+        try d.read(from: url, ofType: "com.adobe.pdf")
+        d.fileURL = url
+        return d
+    }
 }

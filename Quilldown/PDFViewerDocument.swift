@@ -3,13 +3,14 @@ import PDFKit
 import Combine
 
 enum PDFTool: String, CaseIterable {
-    case select, highlight, pen, pencil
+    case select, highlight, pen, pencil, eraser
     var label: String {
         switch self {
         case .select: return "Select"
         case .highlight: return "Highlighter"
         case .pen: return "Pen"
         case .pencil: return "Pencil"
+        case .eraser: return "Eraser"
         }
     }
     var symbol: String {
@@ -18,6 +19,7 @@ enum PDFTool: String, CaseIterable {
         case .highlight: return "highlighter"
         case .pen: return "pencil.line"
         case .pencil: return "pencil"
+        case .eraser: return "eraser"
         }
     }
 }
@@ -34,7 +36,11 @@ final class AnnotatingPDFView: PDFView {
 
     static let highlightColor = NSColor.systemYellow.withAlphaComponent(0.45)
 
+    /// Author written into every annotation this app creates, so markup can be told apart from other apps'.
+    static let author = "Quilldown"
+
     override func mouseDown(with event: NSEvent) {
+        if tool == .eraser { eraseAt(event); return }
         guard tool == .pen || tool == .pencil else { super.mouseDown(with: event); return }
         let p = convert(event.locationInWindow, from: nil)
         guard let page = page(for: p, nearest: true) else { return }
@@ -43,6 +49,7 @@ final class AnnotatingPDFView: PDFView {
     }
 
     override func mouseDragged(with event: NSEvent) {
+        if tool == .eraser { eraseAt(event); return }
         guard (tool == .pen || tool == .pencil), let page = strokePage else { super.mouseDragged(with: event); return }
         let p = convert(event.locationInWindow, from: nil)
         strokePoints.append(convert(p, to: page))
@@ -64,6 +71,44 @@ final class AnnotatingPDFView: PDFView {
         if tool == .highlight, let sel = currentSelection, !(sel.string ?? "").isEmpty { applyHighlight(sel) }
     }
 
+    /// Removes the ink or highlight under the pointer (undoable). Works on markup from saved copies too.
+    private func eraseAt(_ event: NSEvent) {
+        let p = convert(event.locationInWindow, from: nil)
+        guard let page = page(for: p, nearest: false) else { return }
+        let pt = convert(p, to: page)
+        for a in page.annotations.reversed() where Self.hit(a, at: pt) {
+            owner?.registerRemoved(a, from: page, name: "Erase")
+            return
+        }
+    }
+
+    static func hit(_ a: PDFAnnotation, at pt: CGPoint, tolerance: CGFloat = 6) -> Bool {
+        let type = a.type ?? ""
+        if type == "Highlight" { return a.bounds.insetBy(dx: -2, dy: -2).contains(pt) }
+        guard type == "Ink", a.bounds.insetBy(dx: -tolerance, dy: -tolerance).contains(pt) else { return false }
+        for path in a.paths ?? [] {
+            var last: CGPoint?
+            var pts = [CGPoint](repeating: .zero, count: 3)
+            for i in 0..<path.elementCount {
+                let kind = path.element(at: i, associatedPoints: &pts)
+                guard kind == .moveTo || kind == .lineTo else { continue }
+                let q = CGPoint(x: pts[0].x + a.bounds.origin.x, y: pts[0].y + a.bounds.origin.y)
+                if let l = last, distance(pt, from: l, to: q) <= tolerance { return true }
+                if hypot(pt.x - q.x, pt.y - q.y) <= tolerance { return true }
+                last = q
+            }
+        }
+        return false
+    }
+
+    private static func distance(_ p: CGPoint, from a: CGPoint, to b: CGPoint) -> CGFloat {
+        let dx = b.x - a.x, dy = b.y - a.y
+        let len2 = dx * dx + dy * dy
+        guard len2 > 0 else { return hypot(p.x - a.x, p.y - a.y) }
+        let t = max(0, min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2))
+        return hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy))
+    }
+
     func makeInk(points: [CGPoint]) -> PDFAnnotation {
         let width: CGFloat = tool == .pen ? 2.4 : 1.3
         let color = tool == .pen ? inkColor : inkColor.withAlphaComponent(0.6)
@@ -77,6 +122,7 @@ final class AnnotatingPDFView: PDFView {
             if i == 0 { path.move(to: r); path.line(to: r) } else { path.line(to: r) }
         }
         let a = PDFAnnotation(bounds: bounds, forType: .ink, withProperties: nil)
+        a.userName = Self.author
         a.color = color
         let border = PDFBorder(); border.lineWidth = width
         a.border = border
@@ -91,6 +137,7 @@ final class AnnotatingPDFView: PDFView {
                 let r = line.bounds(for: page)
                 if r.isEmpty { continue }
                 let a = PDFAnnotation(bounds: r, forType: .highlight, withProperties: nil)
+                a.userName = Self.author
                 a.color = Self.highlightColor
                 a.markupType = .highlight
                 a.quadrilateralPoints = [
@@ -151,6 +198,60 @@ final class PDFViewerDocument: NSDocument, ObservableObject {
         guard let doc = pdfView.document, doc.write(to: url) else { throw CocoaError(.fileWriteUnknown) }
     }
 
+    // MARK: save: never touches the original
+
+    /// True while there is markup that is not in the "-qd" copy yet.
+    @Published var unsaved = false
+    @Published var statusMessage: String?
+    @Published var autoSave: Bool = UserDefaults.standard.bool(forKey: "pdfAutoSave") {
+        didSet { UserDefaults.standard.set(autoSave, forKey: "pdfAutoSave"); if autoSave && unsaved { scheduleAutoSave() } }
+    }
+    private var autoSaveWork: DispatchWorkItem?
+
+    /// "<name>-qd.pdf" next to the original. A file that already ends in "-qd" is its own copy.
+    var copyURL: URL? {
+        guard let url = fileURL else { return nil }
+        let base = url.deletingPathExtension().lastPathComponent
+        if base.hasSuffix("-qd") { return url }
+        return url.deletingLastPathComponent().appendingPathComponent(base + "-qd.pdf")
+    }
+
+    /// Writes the document with its markup to the copy. The original file is not written.
+    @discardableResult
+    func saveCopy() -> URL? {
+        guard let doc = pdfView.document, let dest = copyURL else { return nil }
+        autoSaveWork?.cancel()
+        guard doc.write(to: dest) else { flash("Could not save the copy"); return nil }
+        unsaved = false
+        flash("Saved " + dest.lastPathComponent)
+        return dest
+    }
+
+    private func flash(_ text: String) {
+        statusMessage = text
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
+            if self?.statusMessage == text { self?.statusMessage = nil }
+        }
+    }
+
+    private func scheduleAutoSave() {
+        autoSaveWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.saveCopy() }
+        autoSaveWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4, execute: work)
+    }
+
+    private func markChanged() {
+        unsaved = true
+        if autoSave { scheduleAutoSave() }
+    }
+
+    /// Cmd+S saves the copy, never the original.
+    @objc override func save(_ sender: Any?) { saveCopy() }
+
+    /// Markup edits do not make the original "edited": no "save changes?" sheet, and the file stays as it is.
+    override func updateChangeCount(_ change: NSDocument.ChangeType) {}
+
     override func makeWindowControllers() {
         let host = NSHostingController(rootView: PDFContentView(doc: self))
         let window = NSWindow(contentViewController: host)
@@ -188,13 +289,17 @@ final class PDFViewerDocument: NSDocument, ObservableObject {
         undoManager?.registerUndo(withTarget: self) { doc in doc.remove(annotation, from: page, name: name) }
         undoManager?.setActionName(name)
         pdfView.annotationsChanged(on: page)
+        markChanged()
     }
+
+    func registerRemoved(_ annotation: PDFAnnotation, from page: PDFPage, name: String) { remove(annotation, from: page, name: name) }
 
     private func remove(_ annotation: PDFAnnotation, from page: PDFPage, name: String) {
         page.removeAnnotation(annotation)
         undoManager?.registerUndo(withTarget: self) { doc in doc.readd(annotation, to: page, name: name) }
         undoManager?.setActionName(name)
         pdfView.annotationsChanged(on: page)
+        markChanged()
     }
 
     private func readd(_ annotation: PDFAnnotation, to page: PDFPage, name: String) {
@@ -202,6 +307,7 @@ final class PDFViewerDocument: NSDocument, ObservableObject {
         undoManager?.registerUndo(withTarget: self) { doc in doc.remove(annotation, from: page, name: name) }
         undoManager?.setActionName(name)
         pdfView.annotationsChanged(on: page)
+        markChanged()
     }
 
     // MARK: search
@@ -335,6 +441,16 @@ struct PDFContentView: View {
             }
             .allowsHitTesting(true)
         }
+        .overlay(alignment: .top) {
+            if let m = doc.statusMessage {
+                Text(m).font(.system(size: 12, weight: .medium)).foregroundStyle(Color.white)
+                    .padding(.horizontal, 14).frame(height: 28)
+                    .background(QD.ink, in: Capsule())
+                    .padding(.top, 54)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.15), value: doc.statusMessage)
         .tint(QD.accent)
         .frame(minWidth: 640, minHeight: 420)
         .background(hiddenShortcuts)
@@ -370,9 +486,15 @@ struct PDFContentView: View {
                     .help("Find (Cmd+F)")
                 QDIconButton(symbol: doc.isBookmarked ? "bookmark.fill" : "bookmark", active: doc.isBookmarked, size: 26) { doc.toggleBookmark() }
                     .help("Bookmark this page (Cmd+D)")
+                QDIconButton(symbol: "square.and.arrow.down", active: doc.unsaved, size: 26) { doc.saveCopy() }
+                    .help("Save a copy with markup (-qd). The original is never changed. (Cmd+S)")
                 QDIconButton(symbol: "square.and.arrow.up", size: 26) { if let v = shareView { doc.share(from: v) } }
                     .help("Share")
                     .background(ShareAnchor { shareView = $0 })
+                Menu {
+                    Toggle("Auto-save copy (-qd)", isOn: $doc.autoSave)
+                } label: { Image(systemName: "ellipsis").font(.system(size: 13, weight: .medium)).foregroundStyle(QD.text).frame(width: 26, height: 26) }
+                    .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
             }
             .padding(.horizontal, 5).frame(height: 30)
             .background(glass, in: Capsule())
