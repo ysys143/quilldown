@@ -314,9 +314,15 @@ const QDHwpEdit = (() => {
   function saveResult(ok, where) { const w = saveWaiter; saveWaiter = null; if (w) w({ ok: !!ok, where }); }
   // the app is leaving: write a pending change now
   function flush() { if (dirty && auto) return save(false); return Promise.resolve(true); }
+  function paraAlign() {
+    if (!on || !caret) return 'justify';
+    const s = sel();
+    try { return J(doc().getParaPropertiesAt(caret.sec, s ? s[0].para : caret.para)).alignment || 'justify'; } catch (x) { return 'justify'; }
+  }
   function state() {
     const cp = on && caret ? charProps() : {}, bold = pending && 'bold' in pending ? pending.bold : cp.bold;
     return {
+      align: paraAlign(),
       on, dirty, canUndo: undoStack.length > 0, canRedo: redoStack.length > 0, hasSelection: !!sel(),
       bold: !!bold, italic: !!(pending && 'italic' in pending ? pending.italic : cp.italic),
       underline: !!(pending && 'underline' in pending ? pending.underline : cp.underline),

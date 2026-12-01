@@ -33,6 +33,22 @@
   #toast.show{opacity:1}
   #editbar #saveBtn{position:relative}
   #editbar #saveBtn.dirty::after{content:'';position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:3px;background:var(--accent)}
+  #fmt{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:6;display:none;flex-direction:column;align-items:center;gap:10px}
+  body.editing #fmt{display:flex}
+  body.mobile #fmt{bottom:78px}
+  #fmtDock{display:flex;align-items:center;gap:2px;padding:5px;border-radius:30px;background:var(--ink);box-shadow:0 4px 16px rgba(0,0,0,.27);-webkit-user-select:none;user-select:none}
+  #fmtDock button{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:17px;color:#fff;font-size:12px;font-weight:700}
+  #fmtDock button.on{background:#fff;color:var(--ink)}
+  #fmtDock .glyph{font-family:"Noto Serif KR","Noto Serif CJK KR",Georgia,serif;font-size:15px}
+  #fmtDock .div{width:1px;height:20px;background:rgba(255,255,255,.2);margin:0 3px}
+  #fmtDock #szVal{min-width:28px;text-align:center;font-size:12px;font-weight:600;color:#fff}
+  #fmtDock #clrBtn .dot{width:20px;height:20px;border-radius:10px;background:#000;border:2px solid #fff}
+  #fmtDock .ic{width:18px;height:18px}
+  #clrPop{display:none;gap:10px;padding:8px 14px;border-radius:20px;background:var(--surface);box-shadow:0 4px 16px rgba(0,0,0,.2)}
+  #clrPop.open{display:flex}
+  #clrPop button{width:28px;height:28px;border-radius:14px;display:flex;align-items:center;justify-content:center;border:2px solid transparent}
+  #clrPop button.sel{border-color:var(--accent)}
+  #clrPop i{display:block;width:20px;height:20px;border-radius:10px}
   #msg{position:absolute;z-index:7;left:0;right:0;top:40%;text-align:center;color:var(--text2)}
 </style></head>
 <body>
@@ -46,6 +62,21 @@
   <button id="editBtn" aria-label="Edit"><span id="editLbl">Edit</span></button>
 </div>
 <div id="scroller"><div id="doc"></div></div>
+<div id="fmt">
+  <div id="clrPop" role="listbox" aria-label="Text color"></div>
+  <div id="fmtDock" role="toolbar" aria-label="Text format">
+    <button id="fB" class="glyph" aria-label="Bold" style="font-weight:800">B</button>
+    <button id="fI" class="glyph" aria-label="Italic" style="font-style:italic;font-weight:600">I</button>
+    <button id="fU" class="glyph" aria-label="Underline" style="font-weight:600;text-decoration:underline">U</button>
+    <span class="div"></span>
+    <button id="fMinus" aria-label="Smaller text">A-</button>
+    <span id="szVal">10</span>
+    <button id="fPlus" aria-label="Larger text">A+</button>
+    <span class="div"></span>
+    <button id="clrBtn" aria-label="Text color"><span class="dot"></span></button>
+    <button id="alignBtn" aria-label="Alignment"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg></button>
+  </div>
+</div>
 <div id="msg"></div>
 <div id="toast"></div>
 <script src="hwp.js"></script>
@@ -57,7 +88,42 @@
     b("undoBtn").addEventListener("click", () => E.undo());
     b("redoBtn").addEventListener("click", () => E.redo());
     b("saveBtn").addEventListener("click", () => E.save(true));
+    if (!window.__qdMac) document.body.classList.add("mobile");
+    // The dock must not take focus from the text input: keep the keyboard and selection while buttons are pressed.
+    const keep = e => e.preventDefault();
+    b("fmt").addEventListener("mousedown", keep); b("fmt").addEventListener("pointerdown", keep);
+    // no touchstart handler: cancelling it would also cancel the click a tap produces
+    const COLORS = ["#000000", "#d32f2f", "#e8710a", "#2e7d32", "#1976d2", "#7b1fa2"];
+    COLORS.forEach(c => {
+      const bt = document.createElement("button"); bt.dataset.c = c; bt.setAttribute("aria-label", c);
+      bt.innerHTML = '<i style="background:' + c + '"></i>';
+      bt.addEventListener("click", () => { E.applyChar({ textColor: c }); b("clrPop").classList.remove("open"); });
+      b("clrPop").append(bt);
+    });
+    b("fB").addEventListener("click", () => E.toggle("bold"));
+    b("fI").addEventListener("click", () => E.toggle("italic"));
+    b("fU").addEventListener("click", () => E.toggle("underline"));
+    b("fMinus").addEventListener("click", () => E.bumpSize(-1));
+    b("fPlus").addEventListener("click", () => E.bumpSize(1));
+    b("clrBtn").addEventListener("click", () => b("clrPop").classList.toggle("open"));
+    const ORDER = ["left", "center", "right", "justify"];
+    const AL = {
+      left: '<path d="M21 6H3"/><path d="M15 12H3"/><path d="M17 18H3"/>',
+      center: '<path d="M21 6H3"/><path d="M17 12H7"/><path d="M19 18H5"/>',
+      right: '<path d="M21 6H3"/><path d="M21 12H9"/><path d="M21 18H7"/>',
+      justify: '<path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/>',
+    };
+    let curAlign = "justify";
+    b("alignBtn").addEventListener("click", () => E.align(ORDER[(Math.max(0, ORDER.indexOf(curAlign)) + 1) % 4]));
     E.onChange(s => {
+      if (!s.on) b("clrPop").classList.remove("open");
+      b("fB").classList.toggle("on", s.bold); b("fI").classList.toggle("on", s.italic); b("fU").classList.toggle("on", s.underline);
+      b("szVal").textContent = String(Math.round(s.fontSize / 100));
+      b("clrBtn").firstElementChild.style.background = s.textColor;
+      [...b("clrPop").children].forEach(x => x.classList.toggle("sel", x.dataset.c.toLowerCase() === String(s.textColor).toLowerCase()));
+      curAlign = ORDER.includes(s.align) ? s.align : "justify";
+      b("alignBtn").firstElementChild.innerHTML = AL[curAlign];
+      b("alignBtn").setAttribute("aria-label", "Alignment: " + curAlign);
       b("editLbl").textContent = s.on ? "Done" : "Edit"; b("editBtn").classList.toggle("on", s.on);
       b("undoBtn").disabled = !s.canUndo; b("redoBtn").disabled = !s.canRedo;
       b("saveBtn").classList.toggle("dirty", s.dirty);
