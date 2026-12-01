@@ -30,15 +30,65 @@
                 <data android:host="*" />
                 <data android:mimeType="*/*" />
                 <data android:pathPattern=".*\\.md" />
+                <data android:pathPattern=".*\\..*\\.md" />
+                <data android:pathPattern=".*\\..*\\..*\\.md" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.md" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.md" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\..*\\.md" />
                 <data android:pathPattern=".*\\.markdown" />
+                <data android:pathPattern=".*\\..*\\.markdown" />
+                <data android:pathPattern=".*\\..*\\..*\\.markdown" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.markdown" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.markdown" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\..*\\.markdown" />
                 <data android:pathPattern=".*\\.mdown" />
+                <data android:pathPattern=".*\\..*\\.mdown" />
+                <data android:pathPattern=".*\\..*\\..*\\.mdown" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.mdown" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.mdown" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\..*\\.mdown" />
                 <data android:pathPattern=".*\\.mkd" />
+                <data android:pathPattern=".*\\..*\\.mkd" />
+                <data android:pathPattern=".*\\..*\\..*\\.mkd" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.mkd" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.mkd" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\..*\\.mkd" />
                 <data android:pathPattern=".*\\.txt" />
+                <data android:pathPattern=".*\\..*\\.txt" />
+                <data android:pathPattern=".*\\..*\\..*\\.txt" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.txt" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.txt" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\..*\\.txt" />
                 <data android:pathPattern=".*\\.pdf" />
+                <data android:pathPattern=".*\\..*\\.pdf" />
+                <data android:pathPattern=".*\\..*\\..*\\.pdf" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.pdf" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.pdf" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\..*\\.pdf" />
                 <data android:pathPattern=".*\\.pptx" />
+                <data android:pathPattern=".*\\..*\\.pptx" />
+                <data android:pathPattern=".*\\..*\\..*\\.pptx" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.pptx" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.pptx" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\..*\\.pptx" />
                 <data android:pathPattern=".*\\.hwp" />
+                <data android:pathPattern=".*\\..*\\.hwp" />
+                <data android:pathPattern=".*\\..*\\..*\\.hwp" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.hwp" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.hwp" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\..*\\.hwp" />
                 <data android:pathPattern=".*\\.hwpx" />
+                <data android:pathPattern=".*\\..*\\.hwpx" />
+                <data android:pathPattern=".*\\..*\\..*\\.hwpx" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.hwpx" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.hwpx" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\..*\\.hwpx" />
                 <data android:pathPattern=".*\\.ppt" />
+                <data android:pathPattern=".*\\..*\\.ppt" />
+                <data android:pathPattern=".*\\..*\\..*\\.ppt" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.ppt" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.ppt" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\..*\\.ppt" />
             </intent-filter>
 
             <!-- Open from MIME type (e.g. Share sheets, Gmail, Drive) -->
@@ -57,6 +107,10 @@
                 <data android:mimeType="application/vnd.hancom.hwp" />
                 <data android:mimeType="application/hwp+zip" />
                 <data android:mimeType="application/x-hwpx" />
+                <data android:mimeType="application/hwp" />
+                <data android:mimeType="application/vnd.hancom.hwpx" />
+                <data android:mimeType="application/haansofthwpx" />
+                <data android:mimeType="application/x-hwpx-package" />
             </intent-filter>
         </activity>
         <provider

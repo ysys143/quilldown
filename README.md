@@ -321,6 +321,10 @@ xcrun stapler staple Quilldown.dmg
 
 ## Changelog
 
+### Unreleased
+
+- Android: `.hwpx` (and `.hwp`, `.pdf`, `.md`, `.txt`, `.pptx`) files now show Quilldown in "Open with" when the file name has more than one dot (for example `report.v2.hwpx`), and Hancom's other MIME types for `.hwpx` (`application/vnd.hancom.hwpx`, `application/haansofthwpx`) are recognized too. A file manager that sends a file with no extension in its address and a generic type (`application/octet-stream`) is still not offered Quilldown; use Open File in the app for those.
+
 ### v1.2.9
 
 - Android: Rename and Delete in the Recent list no longer stop at "Android does not let Quilldown ..." for files the app has no write access to (files opened from another app, or picked before v1.2.8). Quilldown asks, you pick the same file once in the system picker, and the change is made (the picked file must have the same name and size). Files picked with Open File from now on need no extra step.
