@@ -366,11 +366,17 @@
             for (const key in usedIds) delete usedIds[key];
             _plainActive = true;
             const container = document.getElementById('content');
-            const div = document.createElement('div');
-            div.className = 'plain-text';
-            div.style.whiteSpace = 'pre-wrap';
-            div.textContent = text;
-            container.replaceChildren(div);
+            // Blank-line separated blocks become <p> so paragraph spacing matches
+            // Markdown; line breaks inside a block stay as written.
+            const blocks = text.replace(/\r\n?/g, '\n').split(/\n[ \t]*\n+/);
+            const nodes = blocks.filter(b => b.trim() !== '').map(b => {
+                const p = document.createElement('p');
+                p.className = 'plain-text';
+                p.style.whiteSpace = 'pre-wrap';
+                p.textContent = b.replace(/^\n+|\n+$/g, '');
+                return p;
+            });
+            container.replaceChildren(...nodes);
             applyPlainStyle();
         }
 
