@@ -22,8 +22,8 @@ android {
         applicationId = "com.quilldown.viewer"
         minSdk = 26 // Android 8.0+ so adaptive icons work without PNG fallbacks
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.2.0"
+        versionCode = 5
+        versionName = "1.2.1"
     }
 
     signingConfigs {
