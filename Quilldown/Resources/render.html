@@ -395,6 +395,8 @@
             el.style.color = st.color || '';
             el.style.backgroundColor = st.bg || '';
             document.body.style.background = st.bg || '';
+            // The page behind a short document must follow the chosen background too, not only the body box.
+            document.documentElement.style.background = st.bg || '';
         }
 
         function setPlainStyle(st) {

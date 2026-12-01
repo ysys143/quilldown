@@ -107,13 +107,17 @@ class MainActivity : androidx.activity.ComponentActivity() {
                 R.id.action_share_pdf -> { pdf.shareOriginal(); true }
                 R.id.action_share_marked -> { pdf.shareWithMarkup(); true }
                 R.id.action_text_settings -> {
-                    plainStyle.showDialog(this) { if (pageLoaded) webView.evaluateJavascript("setPlainStyle(${plainStyle.json()});", null) }
+                    plainStyle.showDialog(this) {
+                        if (pageLoaded) webView.evaluateJavascript("setPlainStyle(${plainStyle.json()});", null)
+                        applyBars(if (plainText) plainStyle.pageBackground() else null)
+                    }
                     true
                 }
                 else -> false
             }
         }
         setPdfMenu(false)
+        applyBars(null)
         findViewById<View>(R.id.open_button).setOnClickListener { pickFile.launch(Unit) }
 
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
@@ -163,6 +167,39 @@ class MainActivity : androidx.activity.ComponentActivity() {
         }
     }.getOrNull() == true
 
+    /**
+     * Makes the system bars and the toolbar follow the page behind them. [pageBg] is the reading background of a text
+     * file with a custom theme; null means the app theme. Without this a dark page under a light bar looks broken.
+     */
+    private fun applyBars(pageBg: Int?) {
+        val bg = pageBg ?: getColor(R.color.qd_bg)
+        val dark = pageBg?.let { androidx_luma(it) < 0.5 }
+            ?: ((resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES)
+        val fg = if (pageBg != null) (if (dark) 0xFFF2F2F3.toInt() else 0xFF1C1C1E.toInt()) else getColor(R.color.qd_text)
+        val fg2 = if (pageBg != null) (if (dark) 0xFFA2A2AB.toInt() else 0xFF6A6A71.toInt()) else getColor(R.color.qd_text2)
+        findViewById<View>(R.id.root).setBackgroundColor(bg)
+        toolbar.setBackgroundColor(bg)
+        toolbar.setTitleTextColor(fg)
+        toolbar.setSubtitleTextColor(fg2)
+        toolbar.overflowIcon?.mutate()?.setTint(fg2)
+        for (i in 0 until toolbar.menu.size()) toolbar.menu.getItem(i).icon?.mutate()?.setTint(fg2)
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            val mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            window.insetsController?.setSystemBarsAppearance(if (dark) 0 else mask, mask)
+        } else {
+            @Suppress("DEPRECATION")
+            var f = window.decorView.systemUiVisibility
+            val light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or (if (android.os.Build.VERSION.SDK_INT >= 26) View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0)
+            f = if (dark) f and light.inv() else f or light
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = f
+        }
+    }
+
+    private fun androidx_luma(c: Int) = (0.2126 * android.graphics.Color.red(c) + 0.7152 * android.graphics.Color.green(c) + 0.0722 * android.graphics.Color.blue(c)) / 255.0
+
     private fun readable(uri: Uri) =
         runCatching { contentResolver.openInputStream(uri)?.use { true } }.getOrNull() == true
 
@@ -210,6 +247,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
         recent.add(uri, qName, qSize, makePreview(text))
         if (!fromCopy && text.length <= RecentFilesStore.MAX_COPY_BYTES) runCatching { cached.writeText(text) }
         toolbar.title = qName
+        applyBars(if (plainText) plainStyle.pageBackground() else null)
 
         emptyState.visibility = View.GONE
         toolbar.menu.findItem(R.id.action_search)?.isVisible = false
@@ -235,6 +273,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
             recent.add(uri, name, size, "PDF")
             if (src == uri) pdf.copyOpenTo(recent.cacheFile(uri))
             toolbar.title = name
+            applyBars(null)
             emptyState.visibility = View.GONE
         toolbar.menu.findItem(R.id.action_search)?.isVisible = false
             webView.visibility = View.GONE
@@ -295,6 +334,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
 
     private fun renderEmptyState() {
         toolbar.menu.findItem(R.id.action_search)?.isVisible = true
+        applyBars(null)
         val q = findViewById<android.widget.EditText>(R.id.filter_input).text.toString().trim().lowercase()
         val entries = recent.load().filter { q.isEmpty() || it.name.lowercase().contains(q) }
         recentList.removeAllViews()
@@ -325,7 +365,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
             val icon = row.findViewById<android.widget.ImageView>(R.id.item_icon)
             val lower = entry.name.lowercase()
             val color = when {
-                entry.preview == "PDF" || lower.endsWith(".pdf") -> R.color.qd_pdf
+                entry.preview == "PDF" || entry.preview.endsWith(" pages") || entry.preview == "1 page" || lower.endsWith(".pdf") -> R.color.qd_pdf
                 lower.endsWith(".txt") -> R.color.qd_txt
                 else -> R.color.qd_accent
             }

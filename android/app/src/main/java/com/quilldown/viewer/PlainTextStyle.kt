@@ -48,6 +48,9 @@ class PlainTextStyle(context: Context) {
 
     fun reset() { prefs.edit().clear().apply() }
 
+    /** Background color of the reading page for a text file, or null when the app theme is used. */
+    fun pageBackground(): Int? = build(font, size, line, bg, custom).optString("bg").takeIf { it.isNotEmpty() }?.let { parseColor(it) }
+
     /** JSON for setPlainStyle(): the full current settings. */
     fun json(): String = build(font, size, line, bg, custom).toString()
 

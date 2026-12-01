@@ -4,11 +4,19 @@ struct ContentView: View {
     @ObservedObject var document: MarkdownDocument
     private var fileURL: URL? { document.fileURL }
     /// .txt는 원문 그대로 보이므로 목차(#으로 시작하는 줄)를 만들지 않는다.
+    /// Page color of the chosen text theme, so the window bar can follow it.
+    private var windowBackgroundHex: String? {
+        if plainBg == "custom", PlainTextStyle.rgb(plainCustom) != nil { return plainCustom }
+        return PlainTextStyle.presets.first(where: { $0.id == plainBg })?.bg
+    }
+
     private var isPlainText: Bool { fileURL?.pathExtension.lowercased() == "txt" }
 
     @StateObject private var syncCoordinator = SyncCoordinator()
     @State private var tocItems: [TOCItem] = []
     @State private var showSidebar = false
+    @AppStorage(PlainTextStyle.bgKey) private var plainBg = "default"
+    @AppStorage(PlainTextStyle.customKey) private var plainCustom = "#ffffff"
     @State private var scrollToAnchor: String?
     @State private var viewMode: ViewMode = .preview
     @State private var singleViewWidth: CGFloat = 0
@@ -43,6 +51,7 @@ struct ContentView: View {
         }
         .frame(minWidth: 900, minHeight: 600)
         .background(QD.bg)
+        .background(WindowTint(hex: isPlainText ? windowBackgroundHex : nil))
         .onAppear {
             tocItems = isPlainText ? [] : parseTableOfContents(from: document.text)
         }

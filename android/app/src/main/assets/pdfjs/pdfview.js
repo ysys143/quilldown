@@ -39,7 +39,16 @@ const QDPdf = (() => {
     matches = []; matchIdx = -1; $('cnt').textContent = '';
     msg('Loading...');
     layout();
-    const task = pdfjsLib.getDocument({ url: opts.url, disableRange: true, disableStream: true });
+    // A "-qd" copy carries this app's markup as annotations. Take it out so it can be edited and erased like new strokes.
+    let imported = {}, source = { url: opts.url, disableRange: true, disableStream: true };
+    try {
+      const raw = await (await fetch(opts.url)).arrayBuffer();
+      if (new TextDecoder('latin1').decode(new Uint8Array(raw)).includes('(Quilldown)')) {
+        const r = await runWorker({ mode: 'split', bytes: raw.slice(0) });
+        if (r.bytes) { imported = r.strokes; source = { data: new Uint8Array(r.bytes) }; }
+      }
+    } catch (e) {}
+    const task = pdfjsLib.getDocument(source);
     task.onPassword = (update, reason) => askPassword(update, reason);
     try { pdf = await task.promise; } catch (e) { msg(''); bridge.toast('Could not open this PDF'); return false; }
     msg('');
@@ -58,6 +67,22 @@ const QDPdf = (() => {
       pages.push({ div, pc, ic, hl, p, vp, w: 0, task: null, rendered: false });
       io.observe(div);
       if (i === 0) layout();
+    }
+    if (Object.keys(imported).length) {
+      state.ann = {};
+      for (const k of Object.keys(imported)) {
+        const pg = pages[+k]; if (!pg) continue;
+        state.ann[k] = imported[k].map(s => {
+          const p = [];
+          for (let j = 0; j < s.p.length; j += 2) {
+            const v = pg.vp.convertToViewportPoint(s.p[j], s.p[j + 1]);
+            p.push([+(v[0] / pg.vp.width).toFixed(4), +(v[1] / pg.vp.height).toFixed(4)]);
+          }
+          const t = s.a < 0.5 ? 'hl' : s.a < 0.9 ? 'pencil' : 'pen';
+          return { t, c: s.c, w: +(s.w / pg.vp.width).toFixed(5), p };
+        });
+      }
+      save(); dirty = false;
     }
     attachDrawing(); updateSaveBtn();
     bridge.pageChanged(1, pdf.numPages);
@@ -422,6 +447,16 @@ const QDPdf = (() => {
       });
     });
     return out;
+  }
+
+  function runWorker(msg) {
+    const id = ++jobId;
+    return new Promise((resolve, reject) => {
+      const w = getWorker();
+      w.onmessage = e => { if (e.data.id !== id) return; e.data.error ? reject(new Error(e.data.error)) : resolve(e.data); };
+      w.onerror = e => reject(new Error(e.message || 'worker'));
+      w.postMessage({ id, ...msg }, msg.bytes ? [msg.bytes] : []);
+    });
   }
 
   function getWorker() {

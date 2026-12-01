@@ -5,7 +5,8 @@
 // Output: { id, bytes: ArrayBuffer } or { id, error }.
 importScripts('pdf-lib.min.js');
 
-const { PDFDocument, PDFName } = PDFLib;
+const { PDFDocument, PDFName, PDFArray, PDFNumber, PDFString, PDFHexString } = PDFLib;
+const AUTHOR = 'Quilldown';
 
 function rgb(hex) {
   const n = parseInt(hex.slice(1), 16);
@@ -44,15 +45,61 @@ function addInk(doc, page, s) {
     BS: { W: s.w, S: 'S' },
     AP: { N: apRef },
   });
+  // The author tag lets the next open find this markup again and make it editable.
+  annot.set(PDFName.of('T'), PDFString.of(AUTHOR));
   page.node.addAnnot(ctx.register(annot));
 }
 
+function hex(c) { return '#' + c.map(v => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0')).join(''); }
+function nums(arr) { return arr.asArray().map(n => n.asNumber()); }
+
+// Takes this app's own Ink annotations (author "Quilldown") out of the document and returns them as strokes.
+function takeOwnMarkup(doc) {
+  const out = {};
+  doc.getPages().forEach((page, i) => {
+    const annots = page.node.Annots();
+    if (!annots) return;
+    const keep = [];
+    for (const ref of annots.asArray()) {
+      const d = doc.context.lookup(ref);
+      let own = false;
+      try {
+        const t = d && d.get(PDFName.of('T'));
+        const st = d && d.get(PDFName.of('Subtype'));
+        own = !!t && t.decodeText() === AUTHOR && st === PDFName.of('Ink');
+      } catch (e) {}
+      if (!own) { keep.push(ref); continue; }
+      try {
+        const ink = d.get(PDFName.of('InkList')).asArray()[0];
+        const c = d.get(PDFName.of('C')); const ca = d.get(PDFName.of('CA')); const bs = d.get(PDFName.of('BS'));
+        (out[i] = out[i] || []).push({
+          c: hex(c ? nums(c) : [0, 0, 0]), a: ca ? ca.asNumber() : 1,
+          w: bs && bs.get(PDFName.of('W')) ? bs.get(PDFName.of('W')).asNumber() : 2, p: nums(ink),
+        });
+      } catch (e) { keep.push(ref); }
+    }
+    if (keep.length !== annots.size()) page.node.set(PDFName.of('Annots'), doc.context.obj(keep));
+  });
+  return out;
+}
+
 self.onmessage = async e => {
-  const { id, bytes, pages } = e.data;
+  const { id, bytes, pages, mode } = e.data;
+  if (mode === 'split') {
+    try {
+      const doc = await PDFDocument.load(bytes);
+      const strokes = takeOwnMarkup(doc);
+      if (!Object.keys(strokes).length) { self.postMessage({ id, strokes: {} }); return; }
+      const out = await doc.save({ useObjectStreams: false });
+      self.postMessage({ id, strokes, bytes: out.buffer }, [out.buffer]);
+    } catch (err) { self.postMessage({ id, error: String(err && err.message || err) }); }
+    return;
+  }
   try {
     let doc;
     try { doc = await PDFDocument.load(bytes); }
     catch (err) { throw new Error(/encrypt/i.test(String(err && err.message)) ? 'encrypted' : String(err && err.message || err)); }
+    takeOwnMarkup(doc); // markup from an earlier save is rewritten from the current strokes, never doubled
     const list = doc.getPages();
     for (const k of Object.keys(pages)) {
       const page = list[+k];

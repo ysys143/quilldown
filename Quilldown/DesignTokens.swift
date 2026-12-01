@@ -54,3 +54,27 @@ struct QDIconButton: View {
         .buttonStyle(.plain)
     }
 }
+
+/// Makes the title bar and the window follow the page behind it. With a custom text theme (for example Dark on a
+/// light system) the bar used to keep the system color and looked broken; now it takes the page color and
+/// switches its icons between light and dark to stay readable. `hex == nil` means the app theme.
+struct WindowTint: NSViewRepresentable {
+    var hex: String?
+
+    func makeNSView(context: Context) -> NSView { NSView() }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        DispatchQueue.main.async {
+            guard let window = view.window else { return }
+            window.titlebarAppearsTransparent = true
+            if let hex, let (r, g, b) = PlainTextStyle.rgb(hex) {
+                window.backgroundColor = NSColor(srgbRed: r, green: g, blue: b, alpha: 1)
+                let luma = 0.2126 * r + 0.7152 * g + 0.0722 * b
+                window.appearance = NSAppearance(named: luma < 0.5 ? .darkAqua : .aqua)
+            } else {
+                window.backgroundColor = QD.bgNS
+                window.appearance = nil
+            }
+        }
+    }
+}

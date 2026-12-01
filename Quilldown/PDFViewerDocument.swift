@@ -451,6 +451,7 @@ struct PDFContentView: View {
             }
         }
         .animation(.easeOut(duration: 0.15), value: doc.statusMessage)
+        .background(WindowTint(hex: nil))
         .tint(QD.accent)
         .frame(minWidth: 640, minHeight: 420)
         .background(hiddenShortcuts)
