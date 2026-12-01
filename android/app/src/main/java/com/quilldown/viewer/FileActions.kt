@@ -44,11 +44,11 @@ object FileActions {
         else if (cr.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, newName) }, null, null) > 0) uri else null
         if (out != null) Outcome.Done(out) else Outcome.Denied
     } catch (e: SecurityException) {
-        Outcome.Denied
+        android.util.Log.w("Quilldown", "rename denied for $uri", e); Outcome.Denied
     } catch (e: UnsupportedOperationException) {
-        Outcome.Denied
+        android.util.Log.w("Quilldown", "rename unsupported for $uri", e); Outcome.Denied
     } catch (e: Exception) {
-        Outcome.Failed(e.message ?: e.javaClass.simpleName)
+        android.util.Log.w("Quilldown", "rename failed for $uri", e); Outcome.Failed(e.message ?: e.javaClass.simpleName)
     }
 
     fun delete(context: Context, uri: Uri): Outcome = try {

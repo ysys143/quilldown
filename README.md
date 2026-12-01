@@ -321,6 +321,10 @@ xcrun stapler staple Quilldown.dmg
 
 ## Changelog
 
+### Unreleased
+
+- Android: Rename and Delete in the Recent list no longer stop at "Android does not let Quilldown ..." for files the app has no write access to (files opened from another app, or picked before v1.2.8). Quilldown asks, you pick the same file once in the system picker, and the change is made (the picked file must have the same name and size). Files picked with Open File from now on need no extra step.
+
 ### v1.2.8
 
 - Android: faster PDF viewer. The first page shows before every page is measured, pages are drawn when needed with a short look-ahead and a bounded cache, the file is read once, the viewer page is loaded while the app is idle, the last page and position are restored when you reopen a document, and a password prompt no longer stays over the next document. On the 300-page test PDF in the emulator the first page came up in about 265 ms instead of 445 ms and the sustained-scroll frame rate roughly doubled; real devices were not measured. The rendering resolution cap is 2048 px (it was 3000), so very large zooms and landscape pages can look slightly softer.

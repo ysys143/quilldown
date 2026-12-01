@@ -837,6 +837,50 @@ class MainActivity : androidx.activity.ComponentActivity() {
         if (!ok) toast("Cannot share this file any more. Open it again with Open File.", long = true)
     }
 
+    // A file the app has no write access to can still be renamed or deleted once the user allows it: they pick that same file
+    // again and the picker grants write access. (MediaStore's own consent dialog only works for images, audio and video.)
+    private data class Pending(val entry: RecentFilesStore.Entry, val action: String, val newName: String?)
+    private var pending: Pending? = null
+
+    private val regrantLauncher = registerForActivityResult(
+        object : androidx.activity.result.contract.ActivityResultContract<Uri, Uri?>() {
+            override fun createIntent(context: android.content.Context, input: Uri) = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE); type = "*/*"
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                runCatching { putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, input) }
+            }
+            override fun parseResult(resultCode: Int, intent: Intent?): Uri? = if (resultCode == Activity.RESULT_OK) intent?.data else null
+        },
+    ) { picked ->
+        val p = pending; pending = null
+        if (picked == null || p == null) return@registerForActivityResult
+        // Only the very same file may be changed: the name and, when both are known, the size must match.
+        val (name, size) = queryNameAndSize(picked)
+        if (name != p.entry.name || (p.entry.size > 0 && size > 0 && size != p.entry.size)) {
+            toast("That is not the same file. Nothing was changed.", long = true); return@registerForActivityResult
+        }
+        runCatching { contentResolver.takePersistableUriPermission(picked, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+        if (picked != p.entry.uri) recent.replace(p.entry.uri, picked, p.entry.name)
+        val e = p.entry.copy(uri = picked)
+        if (p.action == "delete") doDelete(e, canAsk = false) else doRename(e, p.newName ?: return@registerForActivityResult, canAsk = false)
+    }
+
+    /** Asks the user's permission to change a file the app cannot change yet, then continues with the same action. */
+    private fun askAccess(entry: RecentFilesStore.Entry, action: String, newName: String?) {
+        val verb = if (action == "delete") "delete" else "rename"
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Allow Quilldown to $verb this file?")
+            .setMessage("Android needs your permission to $verb \"${entry.name}\".")
+            .setPositiveButton("Allow") { _, _ ->
+                pending = Pending(entry, action, newName)
+                toast("Pick the same file to allow the change.", long = true)
+                regrantLauncher.launch(entry.uri)
+            }
+            .setNeutralButton("Remove from list") { _, _ -> recent.remove(entry.uri); renderEmptyState() }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
     private fun renameEntry(entry: RecentFilesStore.Entry) {
         val input = android.widget.EditText(this).apply {
             setText(entry.name); setSingleLine(); setTextColor(getColor(R.color.qd_text))
@@ -854,30 +898,38 @@ class MainActivity : androidx.activity.ComponentActivity() {
                 when {
                     name == null -> toast("That name cannot be used.")
                     name == entry.name -> Unit
-                    else -> when (val r = FileActions.rename(this, entry.uri, name)) {
-                        is FileActions.Outcome.Done -> { recent.replace(entry.uri, r.uri, name); renderEmptyState(); toast("Renamed") }
-                        is FileActions.Outcome.Denied -> toast("Android does not let Quilldown rename this file. Open it again with Open File and allow changes.", long = true)
-                        is FileActions.Outcome.Failed -> toast("Could not rename: " + r.reason, long = true)
-                    }
+                    else -> doRename(entry, name, canAsk = true)
                 }
             }
             .setNegativeButton("Cancel", null)
             .show()
     }
 
+    private fun doRename(entry: RecentFilesStore.Entry, name: String, canAsk: Boolean) {
+        when (val r = FileActions.rename(this, entry.uri, name)) {
+            is FileActions.Outcome.Done -> { recent.replace(entry.uri, r.uri, name); renderEmptyState(); toast("Renamed") }
+            is FileActions.Outcome.Denied ->
+                if (canAsk) askAccess(entry, "rename", name) else toast("Android does not let Quilldown rename this file.", long = true)
+            is FileActions.Outcome.Failed -> toast("Could not rename: " + r.reason, long = true)
+        }
+    }
+
     private fun deleteEntry(entry: RecentFilesStore.Entry) {
         android.app.AlertDialog.Builder(this)
             .setTitle("Delete this file?")
             .setMessage("\"${entry.name}\" will be deleted from your device. This cannot be undone.")
-            .setPositiveButton("Delete") { _, _ ->
-                when (val r = FileActions.delete(this, entry.uri)) {
-                    is FileActions.Outcome.Done -> { recent.remove(entry.uri); renderEmptyState(); toast("Deleted") }
-                    is FileActions.Outcome.Denied -> askRemoveFromList(entry, "Android does not let Quilldown delete this file.")
-                    is FileActions.Outcome.Failed -> askRemoveFromList(entry, "Could not delete the file: " + r.reason)
-                }
-            }
+            .setPositiveButton("Delete") { _, _ -> doDelete(entry, canAsk = true) }
             .setNegativeButton("Cancel", null)
             .show()
+    }
+
+    private fun doDelete(entry: RecentFilesStore.Entry, canAsk: Boolean) {
+        when (val r = FileActions.delete(this, entry.uri)) {
+            is FileActions.Outcome.Done -> { recent.remove(entry.uri); renderEmptyState(); toast("Deleted") }
+            is FileActions.Outcome.Denied ->
+                if (canAsk) askAccess(entry, "delete", null) else askRemoveFromList(entry, "Android still does not let Quilldown delete this file.")
+            is FileActions.Outcome.Failed -> askRemoveFromList(entry, "Could not delete the file: " + r.reason)
+        }
     }
 
     /** When the real file cannot be deleted, the entry can still be dropped from the list. The file stays on the device. */
