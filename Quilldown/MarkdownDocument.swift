@@ -35,7 +35,7 @@ final class MarkdownDocument: NSDocument, ObservableObject {
     }
 
     override func makeWindowControllers() {
-        let host = NSHostingController(rootView: ContentView(document: self))
+        let host = NSHostingController(rootView: ContentView(document: self).tint(QD.accent))
         let window = NSWindow(contentViewController: host)
         window.setContentSize(NSSize(width: 1100, height: 750))
         window.styleMask.formUnion([.titled, .closable, .miniaturizable, .resizable])

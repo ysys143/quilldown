@@ -1,5 +1,6 @@
 import XCTest
 import PDFKit
+import SwiftUI
 @testable import Quilldown
 
 final class PDFViewerDocumentTests: XCTestCase {
@@ -71,5 +72,28 @@ final class PDFViewerDocumentTests: XCTestCase {
         // Undo removes the highlight again.
         doc.undoManager?.undo()
         XCTAssertFalse(doc.pdfView.document!.page(at: 0)!.annotations.contains { $0.type == "Highlight" })
+    }
+
+    /// Renders the PDF window off screen so the layout can be looked at without screen-capture permission.
+    /// Writes /tmp/qd_pdf_window_<scheme>.png and checks the image is not blank.
+    @MainActor
+    func testRenderWindowSnapshot() throws {
+        let (doc, _) = try openDoc()
+        doc.tool = .pen
+        for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", NSAppearance.Name.darkAqua)] {
+            let host = NSHostingView(rootView: PDFContentView(doc: doc))
+            host.frame = NSRect(x: 0, y: 0, width: 900, height: 640)
+            host.appearance = NSAppearance(named: appearance)
+            let win = NSWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
+            win.contentView = host
+            win.appearance = NSAppearance(named: appearance)
+            host.layoutSubtreeIfNeeded()
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+            guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return XCTFail("no bitmap") }
+            host.cacheDisplay(in: host.bounds, to: rep)
+            let png = rep.representation(using: .png, properties: [:])!
+            try png.write(to: URL(fileURLWithPath: "/tmp/qd_pdf_window_\(name).png"))
+            XCTAssertGreaterThan(png.count, 5000)
+        }
     }
 }
