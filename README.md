@@ -307,9 +307,11 @@ xcrun stapler staple Quilldown.dmg
 
 ## Changelog
 
-### Unreleased
+### v1.2.6
 
 - Full screen for slides: only the slide is shown (Esc or Back leaves it); the rotate button stays available.
+- Android: one settings sheet (no overflow menu); settings and rotate buttons on every file; "Hide floating buttons" moves settings to the top bar; long-press and drag the settings button to move it, onto the top bar or back out.
+- Android: the slides rotate button now keeps working after the first rotation.
 
 ### v1.2.5
 

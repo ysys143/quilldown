@@ -69,6 +69,7 @@ Added on Android:
 - **Slides** (`.pptx`): speaker notes with show/hide, text size and a resizable panel; the rotate button switches landscape and portrait. Old `.ppt` is not supported.
 - **Text files**: a settings dialog for font, size, line spacing and background; the system bars follow the page color.
 - **Recent list**: grouped by day, with a filter (search icon). If the original file can no longer be read, the entry opens from a private copy.
+- **Buttons**: settings and rotate buttons float at the lower right on every file (plus bookmark on PDFs). Long-press the settings button and drag to move it; drop it on the top bar to dock it there, or drag it out again. "Hide floating buttons" in the settings sheet moves settings to the top bar.
 - **Look**: a cream light theme by default; "Match system dark mode" is in the settings menu. Bookmark and settings buttons sit in the lower right.
 
 <img src="../assets/screens/android-pdf.png" width="200"> <img src="../assets/screens/android-slides.png" width="200">
