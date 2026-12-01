@@ -205,7 +205,14 @@ class MainActivity : androidx.activity.ComponentActivity() {
     }
 
     private fun openPdf(uri: Uri, src: Uri, name: String, size: Long) {
-        pdf.onPage = { _, _ -> }
+        var recordedPages = 0
+        pdf.onPage = { _, total ->
+            // Page count becomes the row description in Recent (once per open).
+            if (total > 0 && total != recordedPages) {
+                recordedPages = total
+                recent.add(uri, name, size, if (total == 1) "1 page" else "$total pages")
+            }
+        }
         pdf.open(src, name, key = uri.toString()) { err ->
             if (err != null) {
                 android.widget.Toast.makeText(this, err, android.widget.Toast.LENGTH_LONG).show()
@@ -304,6 +311,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
             icon.imageTintList = android.content.res.ColorStateList.valueOf(getColor(kind.third))
             row.findViewById<TextView>(R.id.item_meta).text =
                 listOf(kind.first, if (entry.size > 0) humanSize(entry.size) else null, whenText(entry.openedAt)).filterNotNull().joinToString("  ·  ")
+            // Every row reserves two description lines, so all rows have the same height and spacing.
+            row.findViewById<TextView>(R.id.item_preview).text = if (entry.preview == "PDF") "" else entry.preview
             row.setOnClickListener { openUri(entry.uri, persistGrant = false) }
             recentList.addView(row)
         }

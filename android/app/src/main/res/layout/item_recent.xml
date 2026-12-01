@@ -52,9 +52,9 @@
             android:ellipsize="end"
             android:lineSpacingMultiplier="1.1"
             android:maxLines="2"
+            android:minLines="2"
             android:textColor="@color/qd_text2"
-            android:textSize="14sp"
-            android:visibility="gone" />
+            android:textSize="12sp" />
     </LinearLayout>
 
 </LinearLayout>

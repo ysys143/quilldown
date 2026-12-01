@@ -186,6 +186,20 @@
                       "fontSize": 12,
                       "fontWeight": "normal",
                       "letterSpacing": 0.1
+                    },
+                    {
+                      "type": "text",
+                      "id": "fsKX1",
+                      "name": "Preview",
+                      "fill": "$text-2",
+                      "textGrowth": "fixed-width-height",
+                      "width": "fill_container",
+                      "height": 32,
+                      "content": "3 pages",
+                      "lineHeight": 1.35,
+                      "fontFamily": "$font-ui",
+                      "fontSize": 12,
+                      "fontWeight": "normal"
                     }
                   ]
                 }
@@ -256,12 +270,13 @@
                       "id": "Rwuur",
                       "name": "Preview",
                       "fill": "$text-2",
-                      "textGrowth": "fixed-width",
+                      "textGrowth": "fixed-width-height",
                       "width": "fill_container",
-                      "content": "First paragraph of the text, long enough to wrap across the screen width so we can compare layouts.",
-                      "lineHeight": 1.4,
+                      "height": 32,
+                      "content": "First paragraph of the text, long enough to wrap across the screen…",
+                      "lineHeight": 1.35,
                       "fontFamily": "$font-ui",
-                      "fontSize": 14,
+                      "fontSize": 12,
                       "fontWeight": "normal"
                     }
                   ]
@@ -333,12 +348,13 @@
                       "id": "CC81P",
                       "name": "Preview",
                       "fill": "$text-2",
-                      "textGrowth": "fixed-width",
+                      "textGrowth": "fixed-width-height",
                       "width": "fill_container",
+                      "height": 32,
                       "content": "Second paragraph here. Same paragraph second line.",
-                      "lineHeight": 1.4,
+                      "lineHeight": 1.35,
                       "fontFamily": "$font-ui",
-                      "fontSize": 14,
+                      "fontSize": 12,
                       "fontWeight": "normal"
                     }
                   ]
@@ -410,12 +426,13 @@
                       "id": "ltFED",
                       "name": "Preview",
                       "fill": "$text-2",
-                      "textGrowth": "fixed-width",
+                      "textGrowth": "fixed-width-height",
                       "width": "fill_container",
-                      "content": "Quilldown is a Markdown, text and PDF viewer. Everything stays on your device.",
-                      "lineHeight": 1.4,
+                      "height": 32,
+                      "content": "Quilldown is a Markdown, text and PDF viewer. Everything stays…",
+                      "lineHeight": 1.35,
                       "fontFamily": "$font-ui",
-                      "fontSize": 14,
+                      "fontSize": 12,
                       "fontWeight": "normal"
                     }
                   ]
@@ -1715,6 +1732,7 @@
                       "content": "#",
                       "fontFamily": "$font-ui",
                       "fontSize": 34,
+                      "fontWeight": "normal",
                       "letterSpacing": -1
                     },
                     {
@@ -1766,7 +1784,8 @@
                       "fill": "$text-2",
                       "content": "##",
                       "fontFamily": "$font-ui",
-                      "fontSize": 22
+                      "fontSize": 22,
+                      "fontWeight": "normal"
                     },
                     {
                       "type": "text",
