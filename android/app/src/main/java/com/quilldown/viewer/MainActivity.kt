@@ -229,17 +229,17 @@ class MainActivity : androidx.activity.ComponentActivity() {
         gear.visibility = if (open && !inBar && !fs) View.VISIBLE else View.GONE
         rot.visibility = if (open && !buttonsHidden && !fs) View.VISIBLE else View.GONE
         mark.visibility = if (docKind == "pdf" && !buttonsHidden && !fs) View.VISIBLE else View.GONE
-        gear.translationX = chrome.getFloat("gx", 0f); gear.translationY = chrome.getFloat("gy", 0f)
-        rot.translationX = chrome.getFloat("rx", 0f); rot.translationY = chrome.getFloat("ry", 0f)
-        // the others stack above the settings button's home position, or drop to the corner when it is not there
-        val gearHome = gear.visibility == View.VISIBLE && Math.abs(gear.translationX) < 4 * dp && Math.abs(gear.translationY) < 4 * dp
-        val base = if (gearHome) 68 else 16
-        (rot.layoutParams as android.widget.FrameLayout.LayoutParams).bottomMargin = (base * dp).toInt()
-        (mark.layoutParams as android.widget.FrameLayout.LayoutParams).bottomMargin = ((base + if (rot.visibility == View.VISIBLE) 52 else 0) * dp).toInt()
-        rot.requestLayout(); mark.requestLayout()
+        // Lower-right buttons snap into tidy slots instead of floating freely. See normalizeSlots().
+        val gFloating = gear.visibility == View.VISIBLE
+        val rShown = rot.visibility == View.VISIBLE
+        val (gs, rs) = effectiveSlots(gFloating, rShown, chrome.getString("gslot", "C")!!, chrome.getString("rslot", "L")!!, ' ')
+        placeFab(gear, gs, "g")
+        placeFab(rot, rs, "r")
+        val rows = (if (listOf(gs, rs).any { it == "C" || it == "L" }) 1 else 0) + (if (listOf(gs, rs).any { it == "U" }) 1 else 0)
+        // bookmark sits above whatever occupies the right-hand column
+        animateTo(mark, 0f, -(rows * 52 * dp).coerceAtLeast(0f) + 0f)
         // the slides page keeps its own buttons clear of the native ones
-        val stack = (if (gearHome) 1 else 0) + (if (rot.visibility == View.VISIBLE) 1 else 0)
-        slides.setBottomInset(16 + 52 * stack)
+        slides.setBottomInset(16 + 52 * rows)
         // The toolbar rebuilds its button views when items appear or disappear, so the drag handler is attached again each time.
         toolbar.post { toolbar.findViewById<View>(R.id.action_settings)?.let { attachDrag(it, gear, "g", true) } }
     }
@@ -248,6 +248,52 @@ class MainActivity : androidx.activity.ComponentActivity() {
     private fun toggleOrientation() {
         val land = findViewById<View>(R.id.root).let { it.width > it.height }
         requestedOrientation = if (land) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+    }
+
+    /** Slot offsets from the corner (C), in dp: L is left of the corner, U is above it. */
+    private fun slotOffset(slot: String): Pair<Float, Float> = when (slot) {
+        "L" -> -52f * dp to 0f
+        "U" -> 0f to -52f * dp
+        else -> 0f to 0f
+    }
+
+    private fun animateTo(v: View, tx: Float, ty: Float) {
+        if (v.visibility != View.VISIBLE || v.width == 0) { v.translationX = tx; v.translationY = ty; return }
+        v.animate().translationX(tx).translationY(ty).setDuration(160).start()
+    }
+
+    private fun placeFab(v: View, slot: String?, key: String) {
+        when (slot) {
+            null -> {}
+            "F" -> animateTo(v, chrome.getFloat(key + "x", 0f), chrome.getFloat(key + "y", 0f))
+            else -> { val (x, y) = slotOffset(slot); animateTo(v, x, y) }
+        }
+    }
+
+    /**
+     * Where the two buttons end up. S is settings, R is rotate; each is in a slot (C corner, L left of the corner, U above
+     * the corner) or F (free, dropped outside the lower-right area). [moved] is who was just dropped ('S', 'R' or ' ').
+     * - If one is up (U) the other goes to the corner.
+     * - If both are in the bottom row, settings is on the right (corner) and rotate on its left.
+     * - If one is free (or settings is in the top bar), the other sits in the corner.
+     */
+    private fun normalizeSlots(s: String, r: String, moved: Char): Pair<String, String> {
+        if (s == "F" && r == "F") return s to r
+        if (s == "F") return s to "C"
+        if (r == "F") return "C" to r
+        if (s == "U" && r == "U") return if (moved == 'R') "C" to "U" else "U" to "C"
+        if (s == "U") return "U" to "C"
+        if (r == "U") return "C" to "U"
+        return "C" to "L"
+    }
+
+    /** [gFloating] false means settings is in the top bar, so only rotate is down here. */
+    private fun effectiveSlots(gFloating: Boolean, rShown: Boolean, s: String, r: String, moved: Char): Pair<String?, String?> {
+        if (!gFloating && !rShown) return null to null
+        if (!gFloating) return null to (if (r == "F") "F" else "C")
+        if (!rShown) return (if (s == "F") "F" else "C") to null
+        val n = normalizeSlots(s, r, moved)
+        return n.first to n.second
     }
 
     /**
@@ -291,13 +337,30 @@ class MainActivity : androidx.activity.ComponentActivity() {
                     handler.removeCallbacks(longPress)
                     if (dragging) {
                         dragging = false
-                        val edit = chrome.edit().putFloat(key + "x", target.translationX).putFloat(key + "y", target.translationY)
-                        if (dockable) {
-                            val tl = IntArray(2); toolbar.getLocationOnScreen(tl)
-                            val onBar = e.rawY < tl[1] + toolbar.height
-                            edit.putBoolean("docked", onBar)
-                            // Dropping outside the bar floats the button again, and that also shows the hidden buttons.
-                            if (!onBar) edit.putBoolean("hidden", false)
+                        val parent = target.parent as View
+                        val cx = target.left + target.width / 2f + target.translationX
+                        val cy = target.top + target.height / 2f + target.translationY
+                        val relX = (parent.width - cx) / dp   // distance of the button's centre from the right / bottom edge
+                        val relY = (parent.height - cy) / dp
+                        val edit = chrome.edit()
+                        val tl = IntArray(2); toolbar.getLocationOnScreen(tl)
+                        val onBar = dockable && e.rawY < tl[1] + toolbar.height
+                        val mine = if (key == "g") "gslot" else "rslot"
+                        val other = if (key == "g") "rslot" else "gslot"
+                        if (onBar) {
+                            edit.putBoolean("docked", true)
+                        } else {
+                            if (dockable) edit.putBoolean("docked", false)
+                            // Dropping a settings button outside the bar also shows the buttons again if they were hidden.
+                            if (dockable) edit.putBoolean("hidden", false)
+                            val inArea = relX <= 190 && relY <= 200
+                            val slot = if (inArea) listOf("C" to (36f to 36f), "L" to (88f to 36f), "U" to (36f to 88f))
+                                .minByOrNull { (_, p) -> Math.hypot((relX - p.first).toDouble(), (relY - p.second).toDouble()) }!!.first else "F"
+                            var sSlot = chrome.getString("gslot", "C")!!; var rSlot = chrome.getString("rslot", "L")!!
+                            if (key == "g") sSlot = slot else rSlot = slot
+                            val (ns, nr) = normalizeSlots(sSlot, rSlot, if (key == "g") 'S' else 'R')
+                            edit.putString("gslot", ns).putString("rslot", nr)
+                            edit.putFloat(key + "x", target.translationX).putFloat(key + "y", target.translationY)
                         }
                         edit.apply()
                         applyChrome()
@@ -367,10 +430,10 @@ class MainActivity : androidx.activity.ComponentActivity() {
             group("BUTTONS")
             row("Rotate screen") { toggleOrientation() }
             row(getString(if (gearDocked) R.string.settings_float else R.string.settings_in_bar)) {
-                chrome.edit().putBoolean("docked", !gearDocked).putFloat("gx", 0f).putFloat("gy", 0f).apply(); applyChrome()
+                chrome.edit().putBoolean("docked", !gearDocked).putString("gslot", "C").apply(); applyChrome()
             }
             row("Reset button positions") {
-                chrome.edit().putFloat("gx", 0f).putFloat("gy", 0f).putFloat("rx", 0f).putFloat("ry", 0f).putBoolean("docked", false).apply(); applyChrome()
+                chrome.edit().putString("gslot", "C").putString("rslot", "L").putBoolean("docked", false).apply(); applyChrome()
             }
             row(getString(if (buttonsHidden) R.string.show_buttons else R.string.hide_buttons)) {
                 chrome.edit().putBoolean("hidden", !buttonsHidden).apply(); applyChrome()
