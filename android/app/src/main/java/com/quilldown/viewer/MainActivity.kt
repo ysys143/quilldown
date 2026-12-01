@@ -85,9 +85,23 @@ class MainActivity : androidx.activity.ComponentActivity() {
         toolbar.inflateMenu(R.menu.main_menu)
         toolbar.overflowIcon = getDrawable(R.drawable.ic_more)
         plainStyle = PlainTextStyle(this)
+        findViewById<android.widget.EditText>(R.id.filter_input).addTextChangedListener(object : android.text.TextWatcher {
+            override fun afterTextChanged(e: android.text.Editable?) { renderEmptyState() }
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+        })
         toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.action_open -> { pickFile.launch(Unit); true }
+                R.id.action_search -> {
+                    val f = findViewById<android.widget.EditText>(R.id.filter_input)
+                    if (f.visibility == View.VISIBLE) { f.setText(""); f.visibility = View.GONE }
+                    else {
+                        f.visibility = View.VISIBLE; f.requestFocus()
+                        (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).showSoftInput(f, 0)
+                    }
+                    true
+                }
                 R.id.action_save_pdf -> { pdf.saveNow(); true }
                 R.id.action_autosave_pdf -> { pdf.autoSave = !pdf.autoSave; item.isChecked = pdf.autoSave; true }
                 R.id.action_share_pdf -> { pdf.shareOriginal(); true }
@@ -198,6 +212,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
         toolbar.title = qName
 
         emptyState.visibility = View.GONE
+        toolbar.menu.findItem(R.id.action_search)?.isVisible = false
         webView.visibility = View.VISIBLE
         if (pageLoaded) inject(text) else pendingMarkdown = text
     }
@@ -221,6 +236,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
             if (src == uri) pdf.copyOpenTo(recent.cacheFile(uri))
             toolbar.title = name
             emptyState.visibility = View.GONE
+        toolbar.menu.findItem(R.id.action_search)?.isVisible = false
             webView.visibility = View.GONE
             pdfWeb.visibility = View.VISIBLE
             setPdfMenu(true)
@@ -278,7 +294,9 @@ class MainActivity : androidx.activity.ComponentActivity() {
     // -----------------------------------------------------------------
 
     private fun renderEmptyState() {
-        val entries = recent.load()
+        toolbar.menu.findItem(R.id.action_search)?.isVisible = true
+        val q = findViewById<android.widget.EditText>(R.id.filter_input).text.toString().trim().lowercase()
+        val entries = recent.load().filter { q.isEmpty() || it.name.lowercase().contains(q) }
         recentList.removeAllViews()
         val lead = findViewById<TextView>(R.id.empty_lead)
         lead.visibility = if (entries.isEmpty()) View.VISIBLE else View.GONE

@@ -48,6 +48,23 @@
                     android:orientation="vertical"
                     android:paddingBottom="120dp">
 
+                    <EditText
+                        android:id="@+id/filter_input"
+                        android:layout_width="match_parent"
+                        android:layout_height="36dp"
+                        android:layout_marginHorizontal="20dp"
+                        android:layout_marginBottom="4dp"
+                        android:background="@drawable/bg_filter"
+                        android:hint="@string/filter_recent"
+                        android:imeOptions="actionSearch"
+                        android:inputType="text"
+                        android:maxLines="1"
+                        android:paddingHorizontal="12dp"
+                        android:textColor="@color/qd_text"
+                        android:textColorHint="@color/qd_text2"
+                        android:textSize="13sp"
+                        android:visibility="gone" />
+
                     <TextView
                         android:id="@+id/empty_lead"
                         android:layout_width="match_parent"
