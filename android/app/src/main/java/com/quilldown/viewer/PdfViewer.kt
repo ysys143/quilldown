@@ -38,6 +38,7 @@ class PdfViewer(private val context: Context, val web: WebView) {
     private val prefs = context.getSharedPreferences("pdf_state", Context.MODE_PRIVATE)
     private val docFile = File(context.cacheDir, "view.pdf")
     private var loaded = false
+    private var loading = false
     private var pendingOpen: String? = null
     private var currentName = "document.pdf"
     private var flat: PdfDocument? = null
@@ -80,6 +81,7 @@ class PdfViewer(private val context: Context, val web: WebView) {
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 loaded = true
+                loading = false
                 pendingOpen?.let { call(it); pendingOpen = null }
             }
         }
@@ -87,22 +89,56 @@ class PdfViewer(private val context: Context, val web: WebView) {
 
     private fun call(js: String) = web.evaluateJavascript(js, null)
 
+    private fun load() {
+        if (loaded || loading) return
+        loading = true
+        web.loadUrl("https://$HOST/viewer.html")
+    }
+
+    /** Loads the viewer page (pdf.js and its worker) ahead of time, so opening a PDF only has to read the file. */
+    fun warmup() = load()
+
     /** Copies [uri] into the cache, then opens it. [done] gets null on success or a message. */
     fun open(uri: Uri, name: String, key: String = uri.toString(), done: (String?) -> Unit) {
         currentName = name
+        val t0 = System.currentTimeMillis()
+        load()
         io.execute {
+            var qd = false
             val ok = runCatching {
-                context.contentResolver.openInputStream(uri)!!.use { i -> docFile.outputStream().use { o -> i.copyTo(o) } }
+                context.contentResolver.openInputStream(uri)!!.use { i -> docFile.outputStream().use { o -> qd = copyFindingMarkup(i, o) } }
             }.isSuccess
             main.post {
                 if (!ok) { done("Could not open this PDF"); return@post }
                 val stateKey = "k" + key.hashCode()
                 currentKey = stateKey
-                val js = "QDPdf.open(${JSONObject().put("url", "/doc.pdf?" + System.nanoTime()).put("key", stateKey).put("auto", autoSave)});"
-                if (loaded) call(js) else { pendingOpen = js; web.loadUrl("https://$HOST/viewer.html") }
+                val opts = JSONObject().put("url", "/doc.pdf?" + System.nanoTime()).put("key", stateKey).put("auto", autoSave).put("qd", qd).put("t0", t0)
+                val js = "QDPdf.open($opts);"
+                if (loaded) call(js) else { pendingOpen = js; load() }
                 done(null)
             }
         }
+    }
+
+    /**
+     * Copies [input] to [out] and reports whether the bytes contain "(Quilldown)", the author tag of the markup this app
+     * saves into a "-qd" copy. Only such a file has to go through the markup split when it opens.
+     */
+    private fun copyFindingMarkup(input: java.io.InputStream, out: java.io.OutputStream): Boolean {
+        val buf = ByteArray(1 shl 16)
+        var m = 0
+        var found = false
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) break
+            if (!found) for (k in 0 until n) {
+                val b = buf[k]
+                m = if (b == TAG[m]) m + 1 else if (b == TAG[0]) 1 else 0
+                if (m == TAG.size) { found = true; break }
+            }
+            out.write(buf, 0, n)
+        }
+        return found
     }
 
     // ---------------------------------------------------------------- save (-qd copy)
@@ -242,5 +278,8 @@ class PdfViewer(private val context: Context, val web: WebView) {
 
     fun close() { call("1;") }
 
-    companion object { const val HOST = "qd.local" }
+    companion object {
+        const val HOST = "qd.local"
+        private val TAG = "(Quilldown)".toByteArray(Charsets.ISO_8859_1)
+    }
 }
