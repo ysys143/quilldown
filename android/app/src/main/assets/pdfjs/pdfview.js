@@ -567,7 +567,7 @@ const QDPdf = (() => {
   }
 
   function toggleSearch(show) {
-    const bar = $('search'); const on = show === undefined ? bar.style.display === 'none' : show;
+    const bar = $('search'); const on = show === undefined ? bar.style.display !== 'flex' : show; // hidden by the stylesheet at first
     bar.style.display = on ? 'flex' : 'none'; $('bFind').classList.toggle('on', on);
     layout();
     if (on) $('q').focus(); else { $('q').value = ''; searchToken++; clearHl(); matches = []; matchIdx = -1; $('cnt').textContent = ''; }
