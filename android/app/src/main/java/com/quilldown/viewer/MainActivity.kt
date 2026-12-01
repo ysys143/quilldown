@@ -32,7 +32,7 @@ import java.util.Locale
 class MainActivity : androidx.activity.ComponentActivity() {
 
     private lateinit var webView: WebView
-    private lateinit var pdfList: android.widget.ListView
+    private lateinit var pdfWeb: WebView
     private lateinit var pdf: PdfViewer
     private lateinit var emptyState: View
     private lateinit var recentList: LinearLayout
@@ -77,8 +77,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
 
         toolbar = findViewById(R.id.toolbar)
         webView = findViewById(R.id.web_view)
-        pdfList = findViewById(R.id.pdf_list)
-        pdf = PdfViewer(this, pdfList)
+        pdfWeb = findViewById(R.id.pdf_web)
+        pdf = PdfViewer(this, pdfWeb).also { it.setup() }
         emptyState = findViewById(R.id.empty_state)
         recentList = findViewById(R.id.recent_list)
         recentHeader = findViewById(R.id.recent_header)
@@ -89,6 +89,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
         toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.action_open -> { pickFile.launch(Unit); true }
+                R.id.action_share_pdf -> { pdf.shareOriginal(); true }
+                R.id.action_share_marked -> { pdf.shareWithMarkup(); true }
                 R.id.action_text_settings -> {
                     plainStyle.showDialog(this) { if (pageLoaded) webView.evaluateJavascript("setPlainStyle(${plainStyle.json()});", null) }
                     true
@@ -96,6 +98,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
                 else -> false
             }
         }
+        setPdfMenu(false)
         findViewById<Button>(R.id.open_button).setOnClickListener { pickFile.launch(Unit) }
 
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
@@ -143,8 +146,9 @@ class MainActivity : androidx.activity.ComponentActivity() {
             openPdf(uri, pdfName, pdfSize)
             return
         }
-        pdfList.visibility = View.GONE
+        pdfWeb.visibility = View.GONE
         toolbar.subtitle = null
+        setPdfMenu(false)
         val text = runCatching {
             contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
         }.getOrNull()
@@ -169,18 +173,25 @@ class MainActivity : androidx.activity.ComponentActivity() {
 
     private fun openPdf(uri: Uri, name: String, size: Long) {
         pdf.onPage = { cur, total -> toolbar.subtitle = "$cur / $total" }
-        pdf.open(uri) { err ->
+        pdf.open(uri, name) { err ->
             if (err != null) {
                 android.widget.Toast.makeText(this, err, android.widget.Toast.LENGTH_LONG).show()
                 recent.remove(uri)
                 return@open
             }
-            recent.add(uri, name, size, "PDF, ${pdf.pageCount} pages")
+            recent.add(uri, name, size, "PDF")
             toolbar.title = name
             emptyState.visibility = View.GONE
             webView.visibility = View.GONE
-            pdfList.visibility = View.VISIBLE
+            pdfWeb.visibility = View.VISIBLE
+            setPdfMenu(true)
         }
+    }
+
+    private fun setPdfMenu(on: Boolean) {
+        toolbar.menu.findItem(R.id.action_share_pdf)?.isVisible = on
+        toolbar.menu.findItem(R.id.action_share_marked)?.isVisible = on
+        toolbar.menu.findItem(R.id.action_text_settings)?.isVisible = !on
     }
 
     private fun queryNameAndSize(uri: Uri): Pair<String, Long> {

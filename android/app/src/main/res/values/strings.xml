@@ -5,4 +5,6 @@
     <string name="open_file">Open File</string>
     <string name="recent_files">Recent</string>
     <string name="text_settings">Text file settings</string>
+    <string name="share_pdf">Share PDF</string>
+    <string name="share_pdf_marked">Share with markup</string>
 </resources>

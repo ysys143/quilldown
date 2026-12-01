@@ -23,8 +23,8 @@
             android:layout_height="match_parent"
             android:visibility="gone" />
 
-        <ListView
-            android:id="@+id/pdf_list"
+        <WebView
+            android:id="@+id/pdf_web"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:visibility="gone" />

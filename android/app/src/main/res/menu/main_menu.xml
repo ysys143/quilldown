@@ -9,4 +9,14 @@
         android:id="@+id/action_text_settings"
         android:title="@string/text_settings"
         android:showAsAction="never" />
+    <item
+        android:id="@+id/action_share_pdf"
+        android:title="@string/share_pdf"
+        android:showAsAction="never"
+        android:visible="false" />
+    <item
+        android:id="@+id/action_share_marked"
+        android:title="@string/share_pdf_marked"
+        android:showAsAction="never"
+        android:visible="false" />
 </menu>
