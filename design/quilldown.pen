@@ -259,7 +259,7 @@
                       "id": "CHEMr",
                       "name": "Meta",
                       "fill": "$text-2",
-                      "content": "MD  ·  2 KB  ·  Today",
+                      "content": "MD  ·  2 KB  ·  1:59 PM  ·  First paragraph of…",
                       "fontFamily": "$font-ui",
                       "fontSize": 11,
                       "fontWeight": "normal",
@@ -415,7 +415,7 @@
                       "id": "PTxW6",
                       "name": "Meta",
                       "fill": "$text-2",
-                      "content": "MD  ·  9 KB  ·  Mon",
+                      "content": "MD  ·  9 KB  ·  Mon  ·  Quilldown is a Markdown…",
                       "fontFamily": "$font-ui",
                       "fontSize": 11,
                       "fontWeight": "normal",
@@ -2524,6 +2524,583 @@
             {
               "type": "icon",
               "id": "m19M7",
+              "name": "Plus",
+              "width": 18,
+              "height": 18,
+              "icon": "plus",
+              "library": "lucide",
+              "weight": 500,
+              "fill": "$on-ink"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "k89jq",
+      "x": 3480,
+      "y": 0,
+      "name": "v4/Android Home (balanced)",
+      "theme": {
+        "mode": "light"
+      },
+      "clip": true,
+      "width": 360,
+      "height": 760,
+      "fill": "$bg",
+      "layout": "vertical",
+      "children": [
+        {
+          "type": "frame",
+          "id": "ji98a",
+          "name": "StatusBar",
+          "width": "fill_container",
+          "height": 24,
+          "padding": [
+            0,
+            20
+          ],
+          "justifyContent": "space_between",
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "text",
+              "id": "aMBgj",
+              "name": "Time",
+              "fill": "$text",
+              "content": "9:41",
+              "fontFamily": "$font-ui",
+              "fontSize": 11,
+              "fontWeight": "600"
+            },
+            {
+              "type": "icon",
+              "id": "sDffH",
+              "name": "Battery",
+              "width": 14,
+              "height": 14,
+              "icon": "battery-full",
+              "library": "lucide",
+              "weight": 500,
+              "fill": "$text"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "O6wFD",
+          "name": "TopBar",
+          "width": "fill_container",
+          "height": 44,
+          "padding": [
+            0,
+            8,
+            0,
+            20
+          ],
+          "justifyContent": "space_between",
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "text",
+              "id": "S3ePy",
+              "name": "Wordmark",
+              "fill": "$text",
+              "content": "Quilldown",
+              "fontFamily": "$font-ui",
+              "fontSize": 15,
+              "fontWeight": "700",
+              "letterSpacing": -0.2
+            },
+            {
+              "type": "frame",
+              "id": "I8dpD",
+              "name": "More",
+              "width": 36,
+              "height": 36,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "uZBkE",
+                  "name": "Glyph",
+                  "width": 18,
+                  "height": 18,
+                  "icon": "ellipsis",
+                  "library": "lucide",
+                  "weight": 500,
+                  "fill": "$text-2"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "Seh7i",
+          "name": "SectionHeader",
+          "width": "fill_container",
+          "height": 32,
+          "padding": [
+            0,
+            20
+          ],
+          "justifyContent": "space_between",
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "text",
+              "id": "ngYYa",
+              "name": "Label",
+              "fill": "$text-2",
+              "content": "Recent",
+              "fontFamily": "$font-ui",
+              "fontSize": 12,
+              "fontWeight": "600",
+              "letterSpacing": 0.2
+            },
+            {
+              "type": "text",
+              "id": "FeLBe",
+              "name": "Count",
+              "fill": "$text-2",
+              "content": "5 files",
+              "fontFamily": "$font-ui",
+              "fontSize": 11,
+              "fontWeight": "normal"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "h8HFT",
+          "name": "List",
+          "width": "fill_container",
+          "layout": "vertical",
+          "children": [
+            {
+              "type": "frame",
+              "id": "NNUkP",
+              "name": "Row doc.pdf",
+              "width": "fill_container",
+              "height": 52,
+              "gap": 14,
+              "padding": [
+                0,
+                20
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "AOBn2",
+                  "name": "Kind",
+                  "width": 18,
+                  "height": 18,
+                  "icon": "file-text",
+                  "library": "lucide",
+                  "weight": 500,
+                  "fill": "$pdf"
+                },
+                {
+                  "type": "frame",
+                  "id": "ayM4u",
+                  "name": "Text",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 2,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "mCj64",
+                      "name": "Name",
+                      "fill": "$text",
+                      "content": "doc.pdf",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 14,
+                      "fontWeight": "500",
+                      "letterSpacing": -0.15
+                    },
+                    {
+                      "type": "text",
+                      "id": "p5u4F",
+                      "name": "Meta",
+                      "fill": "$text-2",
+                      "textGrowth": "fixed-width-height",
+                      "width": "fill_container",
+                      "height": 14,
+                      "content": "PDF  ·  18 KB  ·  3:44 PM  ·  3 pages",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 11,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "F1KGz",
+              "name": "DividerWrap",
+              "width": "fill_container",
+              "height": 1,
+              "padding": [
+                0,
+                0,
+                0,
+                52
+              ],
+              "children": [
+                {
+                  "type": "rectangle",
+                  "id": "CZGOr",
+                  "name": "Divider",
+                  "fill": "$line",
+                  "width": "fill_container",
+                  "height": 1
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "Dt0T1",
+              "name": "Row notes.md",
+              "width": "fill_container",
+              "height": 52,
+              "gap": 14,
+              "padding": [
+                0,
+                20
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "m0NACn",
+                  "name": "Kind",
+                  "width": 18,
+                  "height": 18,
+                  "icon": "file-text",
+                  "library": "lucide",
+                  "weight": 500,
+                  "fill": "$accent"
+                },
+                {
+                  "type": "frame",
+                  "id": "PP44M",
+                  "name": "Text",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 2,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "K2CQY",
+                      "name": "Name",
+                      "fill": "$text",
+                      "content": "notes.md",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 14,
+                      "fontWeight": "500",
+                      "letterSpacing": -0.15
+                    },
+                    {
+                      "type": "text",
+                      "id": "n2WIx",
+                      "name": "Meta",
+                      "fill": "$text-2",
+                      "textGrowth": "fixed-width-height",
+                      "width": "fill_container",
+                      "height": 14,
+                      "content": "MD  ·  2 KB  ·  1:59 PM  ·  First paragraph of…",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 11,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "KVcRX",
+              "name": "DividerWrap",
+              "width": "fill_container",
+              "height": 1,
+              "padding": [
+                0,
+                0,
+                0,
+                52
+              ],
+              "children": [
+                {
+                  "type": "rectangle",
+                  "id": "WHFih",
+                  "name": "Divider",
+                  "fill": "$line",
+                  "width": "fill_container",
+                  "height": 1
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "RT7m8",
+              "name": "Row t.txt",
+              "width": "fill_container",
+              "height": 52,
+              "gap": 14,
+              "padding": [
+                0,
+                20
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "Co1XW",
+                  "name": "Kind",
+                  "width": 18,
+                  "height": 18,
+                  "icon": "file",
+                  "library": "lucide",
+                  "weight": 500,
+                  "fill": "$txt"
+                },
+                {
+                  "type": "frame",
+                  "id": "OgqaM",
+                  "name": "Text",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 2,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "KRvEb",
+                      "name": "Name",
+                      "fill": "$text",
+                      "content": "t.txt",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 14,
+                      "fontWeight": "500",
+                      "letterSpacing": -0.15
+                    },
+                    {
+                      "type": "text",
+                      "id": "roI3Z",
+                      "name": "Meta",
+                      "fill": "$text-2",
+                      "textGrowth": "fixed-width-height",
+                      "width": "fill_container",
+                      "height": 14,
+                      "content": "TXT  ·  170 B  ·  Yesterday  ·  Second paragraph here",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 11,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "T98ii2",
+              "name": "DividerWrap",
+              "width": "fill_container",
+              "height": 1,
+              "padding": [
+                0,
+                0,
+                0,
+                52
+              ],
+              "children": [
+                {
+                  "type": "rectangle",
+                  "id": "Ot71d",
+                  "name": "Divider",
+                  "fill": "$line",
+                  "width": "fill_container",
+                  "height": 1
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "CkCgb",
+              "name": "Row README.md",
+              "width": "fill_container",
+              "height": 52,
+              "gap": 14,
+              "padding": [
+                0,
+                20
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "C8SF3C",
+                  "name": "Kind",
+                  "width": 18,
+                  "height": 18,
+                  "icon": "file-text",
+                  "library": "lucide",
+                  "weight": 500,
+                  "fill": "$accent"
+                },
+                {
+                  "type": "frame",
+                  "id": "xqZqM",
+                  "name": "Text",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 2,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "d4PHW9",
+                      "name": "Name",
+                      "fill": "$text",
+                      "content": "README.md",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 14,
+                      "fontWeight": "500",
+                      "letterSpacing": -0.15
+                    },
+                    {
+                      "type": "text",
+                      "id": "CsY6C",
+                      "name": "Meta",
+                      "fill": "$text-2",
+                      "textGrowth": "fixed-width-height",
+                      "width": "fill_container",
+                      "height": 14,
+                      "content": "MD  ·  9 KB  ·  Mon  ·  Quilldown is a Markdown…",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 11,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "dCZnw",
+              "name": "DividerWrap",
+              "width": "fill_container",
+              "height": 1,
+              "padding": [
+                0,
+                0,
+                0,
+                52
+              ],
+              "children": [
+                {
+                  "type": "rectangle",
+                  "id": "g9KiRI",
+                  "name": "Divider",
+                  "fill": "$line",
+                  "width": "fill_container",
+                  "height": 1
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "FuLU4",
+              "name": "Row paper.pdf",
+              "width": "fill_container",
+              "height": 52,
+              "gap": 14,
+              "padding": [
+                0,
+                20
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "UGHsB",
+                  "name": "Kind",
+                  "width": 18,
+                  "height": 18,
+                  "icon": "file-text",
+                  "library": "lucide",
+                  "weight": 500,
+                  "fill": "$pdf"
+                },
+                {
+                  "type": "frame",
+                  "id": "ZiSsq",
+                  "name": "Text",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 2,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "dBdFz",
+                      "name": "Name",
+                      "fill": "$text",
+                      "content": "paper.pdf",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 14,
+                      "fontWeight": "500",
+                      "letterSpacing": -0.15
+                    },
+                    {
+                      "type": "text",
+                      "id": "Roxuz",
+                      "name": "Meta",
+                      "fill": "$text-2",
+                      "textGrowth": "fixed-width-height",
+                      "width": "fill_container",
+                      "height": 14,
+                      "content": "PDF  ·  2.4 MB  ·  Nov 28  ·  12 pages",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 11,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "fL26l",
+          "layoutPosition": "absolute",
+          "x": 304,
+          "y": 704,
+          "name": "OpenFab",
+          "width": 40,
+          "height": 40,
+          "fill": "$ink",
+          "cornerRadius": 20,
+          "effect": {
+            "type": "shadow",
+            "shadowType": "outer",
+            "color": "#00000038",
+            "offset": {
+              "x": 0,
+              "y": 4
+            },
+            "blur": 14
+          },
+          "justifyContent": "center",
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "icon",
+              "id": "Kni3r",
               "name": "Plus",
               "width": 18,
               "height": 18,

@@ -9,7 +9,7 @@
     <Toolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
-        android:layout_height="40dp"
+        android:layout_height="44dp"
         android:background="@color/qd_bg"
         android:paddingStart="12dp"
         android:titleTextAppearance="@style/QDTitle"
@@ -60,12 +60,18 @@
                         android:textSize="13sp"
                         android:visibility="gone" />
 
+                    <include
+                        android:id="@+id/recent_header_row"
+                        layout="@layout/item_section"
+                        android:visibility="gone" />
+
                     <LinearLayout
                         android:id="@+id/recent_list"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
-                        android:paddingTop="2dp" />
+                        android:divider="@drawable/recent_divider"
+                        android:showDividers="middle" />
 
                 </LinearLayout>
             </ScrollView>
