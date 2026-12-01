@@ -40,12 +40,12 @@ enum QD {
 struct QDIconButton: View {
     let symbol: String
     var active = false
-    var size: CGFloat = 34
+    var size: CGFloat = 28
     let action: () -> Void
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 15, weight: .medium))
+                .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(active ? QD.accent : QD.text)
                 .frame(width: size, height: size)
                 .background(active ? QD.fill : Color.clear, in: Circle())

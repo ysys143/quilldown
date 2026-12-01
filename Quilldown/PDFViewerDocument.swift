@@ -341,7 +341,7 @@ struct PDFContentView: View {
         .animation(.easeOut(duration: 0.18), value: showSidebar)
         .onChange(of: doc.pageIndex) { _, v in pageText = String(v + 1) }
         .onAppear {
-            doc.pdfView.pageBreakMargins = NSEdgeInsets(top: 60, left: 14, bottom: 96, right: 14)
+            doc.pdfView.pageBreakMargins = NSEdgeInsets(top: 52, left: 14, bottom: 84, right: 14)
         }
     }
 
@@ -350,31 +350,31 @@ struct PDFContentView: View {
     private var topBar: some View {
         HStack(spacing: 8) {
             HStack(spacing: 2) {
-                QDIconButton(symbol: "sidebar.left", active: showSidebar, size: 30) { showSidebar.toggle() }
+                QDIconButton(symbol: "sidebar.left", active: showSidebar, size: 26) { showSidebar.toggle() }
                     .help("Pages and bookmarks (Cmd+B)")
                 TextField("", text: $pageText)
                     .textFieldStyle(.plain)
                     .frame(width: 22).multilineTextAlignment(.trailing)
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.system(size: 12, weight: .bold))
                     .onSubmit { if let n = Int(pageText) { doc.goTo(page: n) } }
-                Text("/ \(doc.pageCount)").font(.system(size: 13)).foregroundStyle(QD.text2)
+                Text("/ \(doc.pageCount)").font(.system(size: 12)).foregroundStyle(QD.text2)
                     .padding(.trailing, 8)
             }
-            .padding(.horizontal, 6).frame(height: 36)
+            .padding(.horizontal, 5).frame(height: 30)
             .background(glass, in: Capsule())
             .overlay(Capsule().stroke(QD.line, lineWidth: 1))
             .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
             Spacer()
             HStack(spacing: 0) {
-                QDIconButton(symbol: "magnifyingglass", active: showSearch, size: 30) { toggleSearch() }
+                QDIconButton(symbol: "magnifyingglass", active: showSearch, size: 26) { toggleSearch() }
                     .help("Find (Cmd+F)")
-                QDIconButton(symbol: doc.isBookmarked ? "bookmark.fill" : "bookmark", active: doc.isBookmarked, size: 30) { doc.toggleBookmark() }
+                QDIconButton(symbol: doc.isBookmarked ? "bookmark.fill" : "bookmark", active: doc.isBookmarked, size: 26) { doc.toggleBookmark() }
                     .help("Bookmark this page (Cmd+D)")
-                QDIconButton(symbol: "square.and.arrow.up", size: 30) { if let v = shareView { doc.share(from: v) } }
+                QDIconButton(symbol: "square.and.arrow.up", size: 26) { if let v = shareView { doc.share(from: v) } }
                     .help("Share")
                     .background(ShareAnchor { shareView = $0 })
             }
-            .padding(.horizontal, 6).frame(height: 36)
+            .padding(.horizontal, 5).frame(height: 30)
             .background(glass, in: Capsule())
             .overlay(Capsule().stroke(QD.line, lineWidth: 1))
             .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
@@ -388,13 +388,13 @@ struct PDFContentView: View {
                 HStack(spacing: 12) {
                     ForEach(Self.inkColors, id: \.0) { name, c in
                         Button { doc.color = c } label: {
-                            Circle().fill(Color(nsColor: c)).frame(width: 18, height: 18)
+                            Circle().fill(Color(nsColor: c)).frame(width: 14, height: 14)
                                 .overlay(Circle().stroke(Color.white.opacity(doc.color == c ? 1 : 0.3), lineWidth: doc.color == c ? 2 : 1).padding(-3))
                         }
                         .buttonStyle(.plain).help(name)
                     }
                 }
-                .padding(.horizontal, 18).frame(height: 38)
+                .padding(.horizontal, 14).frame(height: 30)
                 .background(QD.ink, in: Capsule())
                 .shadow(color: .black.opacity(0.28), radius: 10, y: 4)
             }
@@ -402,16 +402,16 @@ struct PDFContentView: View {
                 ForEach(PDFTool.allCases, id: \.self) { t in
                     Button { doc.tool = t } label: {
                         Image(systemName: t.symbol)
-                            .font(.system(size: 16, weight: .medium))
+                            .font(.system(size: 14, weight: .medium))
                             .foregroundStyle(doc.tool == t ? Color(nsColor: QD.inkNS) : QD.ink2)
-                            .frame(width: 42, height: 42)
+                            .frame(width: 34, height: 34)
                             .background(doc.tool == t ? Color.white : Color.clear, in: Circle())
                             .contentShape(Circle())
                     }
                     .buttonStyle(.plain).help(t.label)
                 }
             }
-            .padding(6)
+            .padding(4)
             .background(QD.ink, in: Capsule())
             .shadow(color: .black.opacity(0.34), radius: 16, y: 8)
         }
