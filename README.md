@@ -11,6 +11,7 @@ A lightweight, native macOS viewer and editor for Markdown, plain text, PDF and 
 - **Read and Edit in place**: The Read | Edit switch swaps the page where it is. The editor uses the reading page's column, type and colors, and keeps your scroll position, so the page you were reading is the page you edit. Split view (Cmd+2) is still there.
 - **PDF viewer and markup**: Find, go to page, bookmarks, share, plus highlighter, pen, pencil and eraser with undo. Markup is saved into a `<name>-qd.pdf` copy next to the original; the original is never changed. Auto-save is optional.
 - **Slides (`.pptx`)**: Opens PowerPoint decks with speaker notes. Show or hide the notes, change their text size, and drag the divider to resize the panel. Old `.ppt` files are not supported.
+- **Hangul documents (`.hwp`, `.hwpx`)**: View and make simple edits on macOS and Android, using the open-source [rhwp](https://github.com/edwardkim/rhwp) engine (MIT) compiled to WebAssembly. Typing with Korean input, caret and selection, undo and redo, bold, italic, underline, size, color and alignment. Edits are saved into a `<name>-qd` copy; the original is never changed.
 - **Text files (`.txt`)**: Shown like a Markdown paragraph, with a settings dialog for font, size, line spacing and background; the window bar follows the chosen background.
 - **One design**: A cream light theme by default (system dark mode is opt-in), the same tokens on macOS, Android and in the reader. The design file is `design/quilldown.pen`.
 - **Multiple View Modes**: Editor-only, preview-only, or split view with synchronized scrolling
@@ -118,6 +119,16 @@ Switch between three view modes using the toolbar buttons or keyboard shortcuts:
 
 Open a `.pptx` file. Use the arrow buttons, swipe or the arrow keys to move between slides. Swiping is up/down by default; the settings choose up/down, left/right or both. Lower right: the full-screen button (or `F`) shows only the slide, the notes button (or `N`) shows or hides the speaker notes, and the rotate button moves the notes beside or below the slide. `A-` / `A+` change the notes text size, and the handle above (or beside) the panel resizes it. Charts, SmartArt, animations and embedded media are not drawn; layout is close to, not identical with, PowerPoint.
 
+### Hangul documents
+
+Open a `.hwp` or `.hwpx` file (drop it on a window, or use Open). Scroll to read; pages are drawn when they come near the screen. Pinch to zoom on a phone.
+
+- **Edit** (upper right) switches the page to editing in place. Tap or click to place the caret, drag or long press to select, double click selects a word. Korean composition works as you type. The round buttons beside it are save (a dot shows unsaved changes), undo and redo; **Done** goes back to reading.
+- The **format dock** above the keyboard has bold, italic, underline, text size (`A-` / `A+`), text color (six colors) and alignment (each press cycles left, center, right, justify). With no selection, a choice applies to the next characters you type.
+- **Saving never touches the original.** Save (or Cmd+S) writes `<name>-qd.hwp` next to the file (Android: `Download/Quilldown/`); a `.hwpx` is saved as `.hwpx`. Before writing, the saved bytes are opened again and must match the document's text and page count; if they do not, nothing is written. If the engine reports content it cannot keep, you are told. A file that already ends in `-qd` is updated in place.
+- Leaving a document with unsaved changes asks whether to save a copy. Settings (gear) has auto-save, which writes the copy a few seconds after the last change.
+- **Limits**: only body text is editable (no table cells, pictures, headers or footnotes); no selection handles on a phone yet; fonts of Hancom Office are not included, so line breaks can differ slightly from the original; PDF import is not included. We could not open a saved copy in Hancom Office, so check an important document there before relying on it.
+
 ### Keyboard Shortcuts
 
 | Action | Shortcut |
@@ -190,6 +201,7 @@ The exported PDF includes all rendered math, diagrams, and formatted code.
 - `.txt` - Plain text (shown as paragraphs; settings dialog)
 - `.pdf` - PDF (view, search, bookmarks, markup, share)
 - `.pptx` - PowerPoint presentation (view with notes). `.ppt` is not supported.
+- `.hwp`, `.hwpx` - Hangul documents (view and simple edits, saved as a `-qd` copy)
 
 ## Technology Stack
 
@@ -202,11 +214,12 @@ The exported PDF includes all rendered math, diagrams, and formatted code.
 - **Diagrams**: Mermaid
 - **PDF**: PDFKit (macOS), pdf.js and pdf-lib (Android)
 - **Slides**: a shared renderer (`Quilldown/Resources/slides`) built on JSZip
+- **Hangul**: [rhwp](https://github.com/edwardkim/rhwp) v0.9.1 (MIT) built to WebAssembly by `scripts/build-rhwp.sh` (PDF import removed, size optimized: 13.1 MB instead of 27.9 MB); the editor is `Quilldown/Resources/hwp/hwp-edit.js`
 - **Icons**: Lucide (ISC)
 
 ## Performance
 
-- **App Size**: ~4.1 MB
+- **App Size**: ~4.1 MB without the Hangul engine, which adds about 13 MB (WebAssembly)
 - **DMG Size**: ~1.7 MB
 - Minimal memory footprint with fast markdown rendering
 
@@ -275,9 +288,10 @@ A Windows version (`Quilldown.exe`) is included in the repository root and avail
 Quilldown/               # macOS native app (SwiftUI + WebKit)
 ├── *.swift              # Core application files
 ├── Resources/           # Shared web assets (HTML, CSS, JavaScript)
-│   └── slides/          # .pptx renderer shared with Android
+│   ├── slides/          # .pptx renderer shared with Android
+│   └── hwp/             # .hwp/.hwpx viewer and editor, rhwp WebAssembly engine (see its README and licenses)
 ├── DesignTokens.swift   # Colors and shared controls (design/quilldown.pen)
-├── PDFViewerDocument.swift, SlidesDocument.swift
+├── PDFViewerDocument.swift, SlidesDocument.swift, HwpDocument.swift
 ├── Assets.xcassets/     # App icons and images
 └── Info.plist           # App metadata
 Quilldown.exe            # Windows version
@@ -308,6 +322,10 @@ xcrun stapler staple Quilldown.dmg
 ## Changelog
 
 ### Unreleased
+
+- Hangul (`.hwp`, `.hwpx`): view and simple edits on macOS and Android with the rhwp engine; Korean composition, caret and selection, undo and redo, bold, italic, underline, size, color and alignment; saved into a `-qd` copy after a round-trip check, with optional auto-save and a prompt when leaving unsaved changes. The engine build is reproducible with `scripts/build-rhwp.sh`.
+- Android: long press a file in the Recent list for Share, Rename and Delete (delete asks first). They act on the real file when Android allows it (files picked from now on carry write access); otherwise you are told and can remove the entry from the list.
+- macOS: files dropped on an open document window now open (Markdown, text, PDF, slides, Hangul windows).
 
 - Slides: swipe to change slide, up/down by default, with a setting for left/right or both (Android settings sheet, macOS settings panel).
 - macOS: the same settings panel as Android on every window (Markdown, text, PDF, slides): a round gear in the lower right opens match system dark mode, format `.txt` as Markdown, text and background settings, the PDF save options, and a switch that hides the floating gear (it then moves into the window bar).
