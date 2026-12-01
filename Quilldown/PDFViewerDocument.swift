@@ -434,6 +434,7 @@ struct PDFContentView: View {
                     }
                 }
                 .overlay(alignment: .bottom) { dock.padding(.bottom, 20) }
+                .overlay(alignment: .bottomTrailing) { cornerButtons.padding(18) }
             VStack(spacing: 8) {
                 topBar
                 if showSearch { searchBar.padding(.horizontal, 12) }
@@ -485,17 +486,11 @@ struct PDFContentView: View {
             HStack(spacing: 0) {
                 QDIconButton(symbol: "magnifyingglass", active: showSearch, size: 26) { toggleSearch() }
                     .help("Find (Cmd+F)")
-                QDIconButton(symbol: doc.isBookmarked ? "bookmark.fill" : "bookmark", active: doc.isBookmarked, size: 26) { doc.toggleBookmark() }
-                    .help("Bookmark this page (Cmd+D)")
                 QDIconButton(symbol: "square.and.arrow.down", active: doc.unsaved, size: 26) { doc.saveCopy() }
                     .help("Save a copy with markup (-qd). The original is never changed. (Cmd+S)")
                 QDIconButton(symbol: "square.and.arrow.up", size: 26) { if let v = shareView { doc.share(from: v) } }
                     .help("Share")
                     .background(ShareAnchor { shareView = $0 })
-                Menu {
-                    Toggle("Auto-save copy (-qd)", isOn: $doc.autoSave)
-                } label: { Image(systemName: "ellipsis").font(.system(size: 13, weight: .medium)).foregroundStyle(QD.text).frame(width: 26, height: 26) }
-                    .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
             }
             .padding(.horizontal, 5).frame(height: 30)
             .background(glass, in: Capsule())
@@ -503,6 +498,34 @@ struct PDFContentView: View {
             .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
         }
         .padding(.horizontal, 12).padding(.top, 10)
+    }
+
+    /// Bookmark and settings, lower right, so they are easy to reach and never cover the page's text column.
+    private var cornerButtons: some View {
+        VStack(spacing: 10) {
+            Button { doc.toggleBookmark() } label: {
+                Image(systemName: doc.isBookmarked ? "bookmark.fill" : "bookmark")
+                    .font(.system(size: 14, weight: .medium)).foregroundStyle(Color.white)
+                    .frame(width: 36, height: 36).background(QD.ink, in: Circle()).contentShape(Circle())
+            }
+            .buttonStyle(.plain).help("Bookmark this page (Cmd+D)")
+            // A borderless Menu ignores label backgrounds, so the circle is drawn behind it and the glyph is tinted white.
+            ZStack {
+                Circle().fill(QD.ink).frame(width: 36, height: 36)
+                Menu {
+                    Toggle("Auto-save copy (-qd)", isOn: $doc.autoSave)
+                    Button("Save copy now") { doc.saveCopy() }
+                    Button("Share...") { if let v = shareView { doc.share(from: v) } }
+                } label: {
+                    Image(systemName: "gearshape").font(.system(size: 14, weight: .medium))
+                }
+                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                .tint(Color.white)
+            }
+            .frame(width: 36, height: 36)
+            .help("Settings")
+        }
+        .shadow(color: .black.opacity(0.28), radius: 8, y: 4)
     }
 
     private var dock: some View {
