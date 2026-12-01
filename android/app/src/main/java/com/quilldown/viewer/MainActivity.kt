@@ -143,6 +143,13 @@ class MainActivity : androidx.activity.ComponentActivity() {
     // File handling
     // -----------------------------------------------------------------
 
+    /** A PDF whose name has no ".pdf" ending still starts with "%PDF-". */
+    private fun hasPdfHeader(uri: Uri): Boolean = runCatching {
+        contentResolver.openInputStream(uri)?.use { i ->
+            val b = ByteArray(5); (i.read(b) == 5) && String(b, Charsets.ISO_8859_1) == "%PDF-"
+        }
+    }.getOrNull() == true
+
     private fun readable(uri: Uri) =
         runCatching { contentResolver.openInputStream(uri)?.use { true } }.getOrNull() == true
 
@@ -169,7 +176,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
         val fromCopy = src != uri
         val (qName, qSize) = if (fromCopy) (entryName ?: uri.lastPathSegment.orEmpty()) to cached.length() else queryNameAndSize(uri)
         val type = if (fromCopy) null else contentResolver.getType(uri)
-        if (qName.lowercase().endsWith(".pdf") || type == "application/pdf") {
+        if (qName.lowercase().endsWith(".pdf") || type == "application/pdf" || hasPdfHeader(src)) {
             openPdf(uri, src, qName, qSize)
             return
         }
@@ -277,6 +284,11 @@ class MainActivity : androidx.activity.ComponentActivity() {
         entries.forEach { entry ->
             val row = inflater.inflate(R.layout.item_recent, recentList, false)
             row.findViewById<TextView>(R.id.item_name).text = entry.name
+            row.findViewById<TextView>(R.id.item_icon).text = when {
+                entry.preview == "PDF" || entry.name.lowercase().endsWith(".pdf") -> "PDF"
+                entry.name.lowercase().endsWith(".txt") -> "TXT"
+                else -> "MD"
+            }
             row.findViewById<TextView>(R.id.item_meta).text = df.format(Date(entry.openedAt))
             row.findViewById<TextView>(R.id.item_size).text =
                 if (entry.size > 0) humanSize(entry.size) else ""
