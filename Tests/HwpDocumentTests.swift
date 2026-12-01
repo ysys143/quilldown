@@ -14,6 +14,20 @@ final class HwpDocumentTests: XCTestCase {
         XCTAssertNoThrow(try HwpDocument().read(from: Data([0x50, 0x4B, 3, 4]), ofType: "com.hancom.hwpx"))
     }
 
+    /// The Open panel and Finder pick the document class from the file's type. On a Mac with LibreOffice or Hancom's viewer
+    /// installed, .hwp resolves to their type, so the class must also be reachable by extension.
+    func testHwpFilesResolveToHwpDocument() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("hwp-type-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        for name in ["hello.hwp", "hello.hwpx"] {
+            let url = dir.appendingPathComponent(name)
+            try fixture(name).write(to: url)
+            let type = try NSDocumentController.shared.typeForContents(of: url)
+            XCTAssertTrue(NSDocumentController.shared.documentClass(forType: type) == HwpDocument.self, "\(name) -> \(type)")
+        }
+    }
+
     @MainActor
     private func open(_ name: String) async throws -> (HwpViewController, WKWebView) {
         let vc = HwpViewController(data: try fixture(name), key: "test-" + name)

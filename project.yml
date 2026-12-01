@@ -76,9 +76,15 @@ targets:
             CFBundleTypeName: Hangul Document
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
+            CFBundleTypeExtensions:
+              - hwp
+              - hwpx
             LSItemContentTypes:
               - com.hancom.hwp
               - com.hancom.hwpx
+              - org.libreoffice.hwp-document
+              - com.haansoft.hancomofficeviewer.mac.hwp
+              - com.haansoft.hancomofficeviewer.mac.hwpx
         UTImportedTypeDeclarations:
           - UTTypeIdentifier: com.hancom.hwp
             UTTypeDescription: Hangul Word Processor Document
