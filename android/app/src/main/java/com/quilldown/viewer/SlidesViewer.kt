@@ -110,7 +110,8 @@ class SlidesViewer(private val activity: Activity, val web: WebView) {
         /** The rotate button: switches between landscape and portrait, regardless of the system auto-rotate setting. */
         @JavascriptInterface fun rotate() {
             main.post {
-                val land = context.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                // The activity's configuration is a fixed copy (for the default light theme), so ask the real view size.
+                val land = web.width > web.height
                 activity.requestedOrientation = if (land) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
             }
         }
