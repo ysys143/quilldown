@@ -48,6 +48,7 @@ const QDPdf = (() => {
   async function open(opts) {
     writePos();
     const g = ++gen;
+    $('pwPanel').classList.remove('show'); // a password prompt of the previous document must not stay over this one
     restorePos = null; fix = null;
     if (perf) window.__perf = { t0: opts.t0 || 0, js: Date.now(), first: 0, done: 0, sizes: 0 };
     if (pdf) { const old = pdf; pdf = null; old.destroy().catch(() => {}); }
