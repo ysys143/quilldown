@@ -312,94 +312,108 @@ struct PDFContentView: View {
         ("Black", .black), ("Red", .systemRed), ("Blue", .systemBlue), ("Green", .systemGreen),
     ]
 
-    /// The page is the only thing in the window. The sidebar and the tool dock float over it, so choosing a tool
-    /// or opening the sidebar never moves the page that is being read or marked up.
+    /// The page fills the window. The page/search capsules, the sidebar and the tool dock all float over it, so
+    /// choosing a tool or opening the sidebar never moves the page that is being read or marked up.
     var body: some View {
-        VStack(spacing: 0) {
-            topBar
-            if showSearch { searchBar }
-            Divider().overlay(QD.line)
+        ZStack(alignment: .top) {
             PDFRepresentable(pdfView: doc.pdfView)
+                .background(QD.canvas)
                 .overlay(alignment: .leading) {
                     if showSidebar {
                         sidebar.frame(width: 170)
                             .background(.regularMaterial)
                             .overlay(alignment: .trailing) { Rectangle().fill(QD.line).frame(width: 1) }
                             .transition(.move(edge: .leading).combined(with: .opacity))
+                            .padding(.top, 0)
                     }
                 }
-                .overlay(alignment: .bottom) { dock.padding(.bottom, 18) }
+                .overlay(alignment: .bottom) { dock.padding(.bottom, 20) }
+            VStack(spacing: 8) {
+                topBar
+                if showSearch { searchBar.padding(.horizontal, 12) }
+                Spacer(minLength: 0)
+            }
+            .allowsHitTesting(true)
         }
-        .background(QD.bg)
         .tint(QD.accent)
         .frame(minWidth: 640, minHeight: 420)
         .background(hiddenShortcuts)
         .animation(.easeOut(duration: 0.18), value: showSidebar)
         .onChange(of: doc.pageIndex) { _, v in pageText = String(v + 1) }
+        .onAppear {
+            doc.pdfView.pageBreakMargins = NSEdgeInsets(top: 60, left: 14, bottom: 96, right: 14)
+        }
     }
 
+    private var glass: some ShapeStyle { QD.bg.opacity(0.88) }
+
     private var topBar: some View {
-        HStack(spacing: 6) {
-            QDIconButton(symbol: "sidebar.left", active: showSidebar) { showSidebar.toggle() }
-                .help("Pages and bookmarks (Cmd+B)")
-            HStack(spacing: 4) {
+        HStack(spacing: 8) {
+            HStack(spacing: 2) {
+                QDIconButton(symbol: "sidebar.left", active: showSidebar, size: 30) { showSidebar.toggle() }
+                    .help("Pages and bookmarks (Cmd+B)")
                 TextField("", text: $pageText)
                     .textFieldStyle(.plain)
                     .frame(width: 22).multilineTextAlignment(.trailing)
                     .font(.system(size: 13, weight: .bold))
                     .onSubmit { if let n = Int(pageText) { doc.goTo(page: n) } }
-                Text("/ \(doc.pageCount)").foregroundStyle(QD.text2)
+                Text("/ \(doc.pageCount)").font(.system(size: 13)).foregroundStyle(QD.text2)
+                    .padding(.trailing, 8)
             }
-            .font(.system(size: 13))
-            .padding(.horizontal, 12).frame(height: 28)
-            .background(QD.surface2, in: Capsule())
+            .padding(.horizontal, 6).frame(height: 36)
+            .background(glass, in: Capsule())
+            .overlay(Capsule().stroke(QD.line, lineWidth: 1))
+            .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
             Spacer()
-            QDIconButton(symbol: doc.isBookmarked ? "bookmark.fill" : "bookmark", active: doc.isBookmarked) { doc.toggleBookmark() }
-                .help("Bookmark this page (Cmd+D)")
-            QDIconButton(symbol: "magnifyingglass", active: showSearch) { toggleSearch() }
-                .help("Find (Cmd+F)")
-            QDIconButton(symbol: "square.and.arrow.up") { if let v = shareView { doc.share(from: v) } }
-                .help("Share")
-                .background(ShareAnchor { shareView = $0 })
+            HStack(spacing: 0) {
+                QDIconButton(symbol: "magnifyingglass", active: showSearch, size: 30) { toggleSearch() }
+                    .help("Find (Cmd+F)")
+                QDIconButton(symbol: doc.isBookmarked ? "bookmark.fill" : "bookmark", active: doc.isBookmarked, size: 30) { doc.toggleBookmark() }
+                    .help("Bookmark this page (Cmd+D)")
+                QDIconButton(symbol: "square.and.arrow.up", size: 30) { if let v = shareView { doc.share(from: v) } }
+                    .help("Share")
+                    .background(ShareAnchor { shareView = $0 })
+            }
+            .padding(.horizontal, 6).frame(height: 36)
+            .background(glass, in: Capsule())
+            .overlay(Capsule().stroke(QD.line, lineWidth: 1))
+            .shadow(color: .black.opacity(0.10), radius: 8, y: 3)
         }
-        .padding(.horizontal, 10).padding(.vertical, 6)
-        .background(QD.bg)
+        .padding(.horizontal, 12).padding(.top, 10)
     }
 
     private var dock: some View {
         VStack(spacing: 10) {
-            if doc.tool == .pen || doc.tool == .pencil || doc.tool == .highlight {
-                HStack(spacing: 10) {
+            if doc.tool == .pen || doc.tool == .pencil {
+                HStack(spacing: 12) {
                     ForEach(Self.inkColors, id: \.0) { name, c in
                         Button { doc.color = c } label: {
-                            Circle().fill(Color(nsColor: c)).frame(width: 20, height: 20)
-                                .overlay(Circle().stroke(QD.text.opacity(doc.color == c ? 0.9 : 0.0), lineWidth: 2).padding(-3))
+                            Circle().fill(Color(nsColor: c)).frame(width: 18, height: 18)
+                                .overlay(Circle().stroke(Color.white.opacity(doc.color == c ? 1 : 0.3), lineWidth: doc.color == c ? 2 : 1).padding(-3))
                         }
                         .buttonStyle(.plain).help(name)
                     }
                 }
-                .padding(.horizontal, 14).padding(.vertical, 8)
-                .background(QD.surface, in: Capsule())
-                .shadow(color: .black.opacity(0.15), radius: 8, y: 3)
-                .opacity(doc.tool == .highlight ? 0 : 1)
+                .padding(.horizontal, 18).frame(height: 38)
+                .background(QD.ink, in: Capsule())
+                .shadow(color: .black.opacity(0.28), radius: 10, y: 4)
             }
             HStack(spacing: 2) {
                 ForEach(PDFTool.allCases, id: \.self) { t in
                     Button { doc.tool = t } label: {
                         Image(systemName: t.symbol)
                             .font(.system(size: 16, weight: .medium))
-                            .foregroundStyle(doc.tool == t ? QD.onAccent : QD.text2)
-                            .frame(width: 40, height: 40)
-                            .background(doc.tool == t ? QD.accent : Color.clear, in: Circle())
+                            .foregroundStyle(doc.tool == t ? Color(nsColor: QD.inkNS) : QD.ink2)
+                            .frame(width: 42, height: 42)
+                            .background(doc.tool == t ? Color.white : Color.clear, in: Circle())
                             .contentShape(Circle())
                     }
                     .buttonStyle(.plain).help(t.label)
                 }
             }
-            .padding(5)
-            .background(QD.surface, in: Capsule())
-            .overlay(Capsule().stroke(QD.line, lineWidth: 1))
-            .shadow(color: .black.opacity(0.18), radius: 12, y: 5)
+            .padding(6)
+            .background(QD.ink, in: Capsule())
+            .shadow(color: .black.opacity(0.34), radius: 16, y: 8)
         }
     }
 
@@ -417,7 +431,9 @@ struct PDFContentView: View {
             Button { toggleSearch() } label: { Image(systemName: "xmark") }
         }
         .buttonStyle(.borderless)
-        .padding(.horizontal, 10).padding(.vertical, 6)
+        .padding(.horizontal, 12).padding(.vertical, 6)
+        .background(glass, in: Capsule())
+        .overlay(Capsule().stroke(QD.line, lineWidth: 1))
     }
 
     private var sidebar: some View {

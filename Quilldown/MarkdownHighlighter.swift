@@ -46,14 +46,59 @@ final class MarkdownHighlighter: NSObject, NSTextStorageDelegate {
         }
     }
 
-    private let baseSize: CGFloat = 13
-    private lazy var baseFont = NSFont.monospacedSystemFont(ofSize: baseSize, weight: .regular)
-    private lazy var boldFont = NSFont.monospacedSystemFont(ofSize: baseSize, weight: .bold)
-    private lazy var italicFont: NSFont = {
-        let desc = baseFont.fontDescriptor.withSymbolicTraits(.italic)
-        return NSFont(descriptor: desc, size: baseSize) ?? baseFont
-    }()
-    private lazy var headingFont = NSFont.monospacedSystemFont(ofSize: baseSize, weight: .bold)
+    /// Page style makes the editor look like the reading view (proportional type, same measure and colors), so that
+    /// switching from Read to Edit keeps the page where it is. The default style is the classic monospaced editor.
+    private(set) var pageStyle = false
+    private var baseSize: CGFloat = 13
+    private var baseFont = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
+    private var boldFont = NSFont.monospacedSystemFont(ofSize: 13, weight: .bold)
+    private var italicFont = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
+    private var headingFont = NSFont.monospacedSystemFont(ofSize: 13, weight: .bold)
+    private var pageParagraph: NSParagraphStyle?
+
+    static let pageBodySize: CGFloat = 17
+    private static let headingSizes: [CGFloat] = [34, 26, 22, 19, 17, 17]
+
+    func configure(pageStyle: Bool) {
+        self.pageStyle = pageStyle
+        if pageStyle {
+            baseSize = Self.pageBodySize
+            baseFont = NSFont.systemFont(ofSize: baseSize, weight: .regular)
+            boldFont = NSFont.systemFont(ofSize: baseSize, weight: .semibold)
+            let desc = baseFont.fontDescriptor.withSymbolicTraits(.italic)
+            italicFont = NSFont(descriptor: desc, size: baseSize) ?? baseFont
+            headingFont = NSFont.systemFont(ofSize: baseSize, weight: .bold)
+            let para = NSMutableParagraphStyle()
+            para.lineHeightMultiple = 1.42
+            pageParagraph = para
+        } else {
+            baseSize = 13
+            baseFont = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
+            boldFont = NSFont.monospacedSystemFont(ofSize: 13, weight: .bold)
+            let desc = baseFont.fontDescriptor.withSymbolicTraits(.italic)
+            italicFont = NSFont(descriptor: desc, size: 13) ?? baseFont
+            headingFont = NSFont.monospacedSystemFont(ofSize: 13, weight: .bold)
+            pageParagraph = nil
+        }
+    }
+
+    private func headingFont(level: Int) -> NSFont {
+        guard pageStyle else { return headingFont }
+        let size = Self.headingSizes[max(1, min(6, level)) - 1]
+        return NSFont.systemFont(ofSize: size, weight: level <= 2 ? .bold : .semibold)
+    }
+
+    // Colors: quiet reading palette in page style, the syntax palette otherwise.
+    private var cBase: NSColor { pageStyle ? QD.textNS : Palette.base }
+    private var cHeading: NSColor { pageStyle ? QD.textNS : Palette.heading }
+    private var cBold: NSColor { pageStyle ? QD.textNS : Palette.bold }
+    private var cItalic: NSColor { pageStyle ? QD.textNS : Palette.italic }
+    private var cLink: NSColor { pageStyle ? QD.accentNS : Palette.link }
+    private var cList: NSColor { pageStyle ? QD.text2NS : Palette.listMarker }
+    private var cCodeFg: NSColor { pageStyle ? QD.textNS : Palette.codeFg }
+    private var cCodeBg: NSColor { pageStyle ? QD.fillNS : Palette.codeBg }
+    private var cMath: NSColor { pageStyle ? QD.textNS : Palette.math }
+    private var cMuted: NSColor { pageStyle ? QD.text2NS : Palette.muted }
 
     private let reHeading     = try! NSRegularExpression(pattern: #"^(#{1,6})(\s+).*$"#, options: .anchorsMatchLines)
     private let reBold        = try! NSRegularExpression(pattern: #"\*\*([^*\n]+)\*\*"#)
@@ -212,81 +257,85 @@ final class MarkdownHighlighter: NSObject, NSTextStorageDelegate {
     private func computeOps(ns: NSString, target: NSRange, codeblocks: [NSRange], mathBlocks: [NSRange]) -> [HighlightOp] {
         var ops: [HighlightOp] = []
         ops.reserveCapacity(128)
-        ops.append(HighlightOp(range: target, attributes: [
-            .font: baseFont,
-            .foregroundColor: Palette.base,
-        ]))
+        var baseAttrs: [NSAttributedString.Key: Any] = [.font: baseFont, .foregroundColor: cBase]
+        if let pageParagraph { baseAttrs[.paragraphStyle] = pageParagraph }
+        ops.append(HighlightOp(range: target, attributes: baseAttrs))
         applyToOps(reHeading, in: ns, range: target, excluding: codeblocks, ops: &ops) { m in
-            [HighlightOp(range: m.range, attributes: [
-                .font: headingFont,
-                .foregroundColor: Palette.heading,
+            var ops = [HighlightOp(range: m.range, attributes: [
+                .font: headingFont(level: m.range(at: 1).length),
+                .foregroundColor: cHeading,
             ])]
+            if pageStyle {
+                // The "#" markers stay visible but recede, like the markup in the design.
+                ops.append(HighlightOp(range: m.range(at: 1), attributes: [.foregroundColor: cMuted]))
+            }
+            return ops
         }
         applyToOps(reHorizontal, in: ns, range: target, excluding: codeblocks, ops: &ops) { m in
-            [HighlightOp(range: m.range, attributes: [.foregroundColor: Palette.muted])]
+            [HighlightOp(range: m.range, attributes: [.foregroundColor: cMuted])]
         }
         applyToOps(reBold, in: ns, range: target, excluding: codeblocks, ops: &ops) { m in
             [HighlightOp(range: m.range, attributes: [
                 .font: boldFont,
-                .foregroundColor: Palette.bold,
+                .foregroundColor: cBold,
             ])]
         }
         applyToOps(reItalicStar, in: ns, range: target, excluding: codeblocks, ops: &ops) { m in
             [HighlightOp(range: m.range, attributes: [
                 .font: italicFont,
-                .foregroundColor: Palette.italic,
+                .foregroundColor: cItalic,
             ])]
         }
         applyToOps(reItalicUnder, in: ns, range: target, excluding: codeblocks, ops: &ops) { m in
             [HighlightOp(range: m.range, attributes: [
                 .font: italicFont,
-                .foregroundColor: Palette.italic,
+                .foregroundColor: cItalic,
             ])]
         }
         applyToOps(reStrike, in: ns, range: target, excluding: codeblocks, ops: &ops) { m in
             [HighlightOp(range: m.range, attributes: [
-                .foregroundColor: Palette.muted,
+                .foregroundColor: cMuted,
                 .strikethroughStyle: NSUnderlineStyle.single.rawValue,
             ])]
         }
         applyToOps(reLink, in: ns, range: target, excluding: codeblocks, ops: &ops) { m in
             [
-                HighlightOp(range: m.range, attributes: [.foregroundColor: Palette.link]),
+                HighlightOp(range: m.range, attributes: [.foregroundColor: cLink]),
                 HighlightOp(range: m.range(at: 2), attributes: [.underlineStyle: NSUnderlineStyle.single.rawValue]),
             ]
         }
         applyToOps(reBlockquote, in: ns, range: target, excluding: codeblocks, ops: &ops) { m in
             [HighlightOp(range: m.range, attributes: [
-                .foregroundColor: Palette.muted,
+                .foregroundColor: cMuted,
                 .font: italicFont,
             ])]
         }
         applyToOps(reListMarker, in: ns, range: target, excluding: codeblocks, ops: &ops) { m in
             [HighlightOp(range: m.range(at: 2), attributes: [
-                .foregroundColor: Palette.listMarker,
+                .foregroundColor: cList,
                 .font: boldFont,
             ])]
         }
         for block in mathBlocks where !codeblocks.contains(where: { NSIntersectionRange($0, block).length > 0 }) {
             let clipped = NSIntersectionRange(block, target)
             if clipped.length > 0 {
-                ops.append(HighlightOp(range: clipped, attributes: [.foregroundColor: Palette.math]))
+                ops.append(HighlightOp(range: clipped, attributes: [.foregroundColor: cMath]))
             }
         }
         applyToOps(reMathInline, in: ns, range: target, excluding: codeblocks, ops: &ops) { m in
-            [HighlightOp(range: m.range, attributes: [.foregroundColor: Palette.math])]
+            [HighlightOp(range: m.range, attributes: [.foregroundColor: cMath])]
         }
         applyToOps(reInlineCode, in: ns, range: target, excluding: codeblocks, ops: &ops) { m in
             [HighlightOp(range: m.range, attributes: [
-                .foregroundColor: Palette.codeFg,
-                .backgroundColor: Palette.codeBg,
+                .foregroundColor: cCodeFg,
+                .backgroundColor: cCodeBg,
             ])]
         }
         for cb in codeblocks where NSIntersectionRange(cb, target).length > 0 {
             ops.append(HighlightOp(range: NSIntersectionRange(cb, target), attributes: [
                 .font: baseFont,
-                .foregroundColor: Palette.codeFg,
-                .backgroundColor: Palette.codeBg,
+                .foregroundColor: cCodeFg,
+                .backgroundColor: cCodeBg,
             ]))
         }
         return ops

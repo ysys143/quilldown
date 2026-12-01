@@ -13,25 +13,27 @@ enum QD {
         }
     }
 
-    static let bgNS = dynamic(0xF6F5F2, 0x121214)
+    static let bgNS = dynamic(0xFAF9F7, 0x131315)
     static let surfaceNS = dynamic(0xFFFFFF, 0x1C1C1F)
-    static let surface2NS = dynamic(0xEEECE7, 0x27272B)
-    static let lineNS = dynamic(0xE3E0D9, 0x2F2F34)
-    static let textNS = dynamic(0x1B1B1D, 0xF3F3F4)
-    static let text2NS = dynamic(0x6A6A71, 0xA2A2AB)
-    static let accentNS = dynamic(0x4F5BD5, 0x8C96F5)
-    static let accentSoftNS = dynamic(0xE7E9FB, 0x2B2E58)
-    static let onAccentNS = dynamic(0xFFFFFF, 0x10112A)
+    static let fillNS = dynamic(0xF0EEEA, 0x232327)
+    static let lineNS = dynamic(0xE9E7E2, 0x27272C)
+    static let textNS = dynamic(0x1C1C1E, 0xF2F2F3)
+    static let text2NS = dynamic(0x8A8A90, 0x8E8E96)
+    static let accentNS = dynamic(0x4457E0, 0x8E9BFF)
+    static let canvasNS = dynamic(0xEFEDE9, 0x0D0D0F)
+    static let inkNS = dynamic(0x1C1C1E, 0x2E2E33)
+    static let ink2NS = dynamic(0xA9A9B1, 0xA9A9B1)
 
     static let bg = Color(nsColor: bgNS)
     static let surface = Color(nsColor: surfaceNS)
-    static let surface2 = Color(nsColor: surface2NS)
+    static let fill = Color(nsColor: fillNS)
+    static let canvas = Color(nsColor: canvasNS)
+    static let ink = Color(nsColor: inkNS)
+    static let ink2 = Color(nsColor: ink2NS)
     static let line = Color(nsColor: lineNS)
     static let text = Color(nsColor: textNS)
     static let text2 = Color(nsColor: text2NS)
     static let accent = Color(nsColor: accentNS)
-    static let accentSoft = Color(nsColor: accentSoftNS)
-    static let onAccent = Color(nsColor: onAccentNS)
 }
 
 /// Round icon button used by every toolbar (same 40pt hit area as the Android IconButton).
@@ -46,7 +48,7 @@ struct QDIconButton: View {
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(active ? QD.accent : QD.text)
                 .frame(width: size, height: size)
-                .background(active ? QD.accentSoft : Color.clear, in: Circle())
+                .background(active ? QD.fill : Color.clear, in: Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)

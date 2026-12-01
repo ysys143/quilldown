@@ -42,7 +42,7 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(minWidth: 900, minHeight: 600)
-        .background(.background)
+        .background(QD.bg)
         .onAppear {
             tocItems = isPlainText ? [] : parseTableOfContents(from: document.text)
         }
@@ -110,12 +110,39 @@ struct ContentView: View {
         }
         .onAppear { installKeyMonitor() }
         .onDisappear { removeKeyMonitor() }
+        .animation(.easeInOut(duration: 0.14), value: viewMode)
+        .onChange(of: viewMode) { old, new in handOffScroll(from: old, to: new) }
         .onChange(of: viewMode) { _, newMode in
             if newMode == .editor && isSearchVisible {
                 isSearchVisible = false
                 searchQuery = ""
                 WebViewStore.shared.clearPreviewFind()
             }
+        }
+    }
+
+    /// Keeps the reader on the same spot when Read and Edit swap. The pane that appears is scrolled to the source
+    /// line that was at the top of the pane that went away.
+    private func handOffScroll(from old: ViewMode, to new: ViewMode) {
+        if old == .preview && new == .editor {
+            let line = syncCoordinator.lastPreviewLine
+            for delay in [0.05, 0.25] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                    syncCoordinator.editorCoordinator?.scrollToLineFromPreview(line)
+                }
+            }
+        } else if old == .editor && new == .preview {
+            let line = syncCoordinator.lastEditorLine
+            var tries = 0
+            func attempt() {
+                tries += 1
+                if let c = syncCoordinator.previewCoordinator, c.pageLoaded {
+                    c.scrollToSourceLine(line)
+                } else if tries < 20 {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { attempt() }
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { attempt() }
         }
     }
 
@@ -151,14 +178,24 @@ struct ContentView: View {
         .fixedSize()
     }
 
+    /// Read | Edit swap the page in place. Split (side by side) stays on Cmd+2 for people who want it.
     private var toolbarModePicker: some View {
-        Picker("View Mode", selection: $viewMode) {
-            ForEach(ViewMode.allCases, id: \.self) { mode in
-                Label(mode.rawValue, systemImage: mode.icon).tag(mode)
+        HStack(spacing: 0) {
+            ForEach([ViewMode.preview, ViewMode.editor], id: \.self) { mode in
+                let on = viewMode == mode || (viewMode == .split && mode == .editor)
+                Button { viewMode = mode } label: {
+                    Text(mode == .preview ? "Read" : "Edit")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(on ? QD.text : QD.text2)
+                        .padding(.horizontal, 14).frame(height: 24)
+                        .background(on ? QD.surface : Color.clear, in: Capsule())
+                        .shadow(color: .black.opacity(on ? 0.12 : 0), radius: 2, y: 1)
+                }
+                .buttonStyle(.plain)
             }
         }
-        .pickerStyle(.segmented)
-        .frame(width: 200)
+        .padding(3)
+        .background(QD.fill, in: Capsule())
     }
 
     @ViewBuilder
@@ -223,7 +260,9 @@ struct ContentView: View {
     private var contentForMode: some View {
         switch viewMode {
         case .editor:
-            MarkdownEditorView(text: $document.text)
+            // In-place editing: same column, type and position as the preview (see MarkdownEditorView.pageStyle).
+            MarkdownEditorView(text: $document.text, syncCoordinator: syncCoordinator, pageStyle: !isPlainText)
+                .transition(.opacity)
         case .preview:
             MarkdownWebView(
                 markdown: document.text,

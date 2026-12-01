@@ -3,113 +3,100 @@
   "children": [
     {
       "type": "frame",
-      "id": "H9W7W",
+      "id": "JV9uZ",
       "x": 0,
       "y": 0,
-      "name": "Components",
-      "fill": "#FFFFFF00",
-      "gap": 48,
-      "padding": 32,
+      "name": "v2/Android Home",
+      "theme": {
+        "mode": "light"
+      },
+      "clip": true,
+      "width": 360,
+      "height": 760,
+      "fill": "$bg",
+      "layout": "vertical",
       "children": [
         {
           "type": "frame",
-          "id": "RmqqI",
-          "name": "IconButton",
-          "reusable": true,
-          "width": 40,
-          "height": 40,
-          "fill": "#00000000",
-          "cornerRadius": 20,
-          "justifyContent": "center",
+          "id": "dp5tq",
+          "name": "StatusBar",
+          "width": "fill_container",
+          "height": 28,
+          "padding": [
+            0,
+            22
+          ],
+          "justifyContent": "space_between",
           "alignItems": "center",
           "children": [
             {
+              "type": "text",
+              "id": "YDhd5",
+              "name": "Time",
+              "fill": "$text",
+              "content": "9:41",
+              "fontFamily": "$font-ui",
+              "fontSize": 12,
+              "fontWeight": "600"
+            },
+            {
               "type": "icon",
-              "id": "lFOvg",
-              "name": "Glyph",
-              "width": 22,
-              "height": 22,
-              "icon": "search",
+              "id": "S5vXhK",
+              "name": "Battery",
+              "width": 16,
+              "height": 16,
+              "icon": "battery-full",
               "library": "lucide",
+              "weight": 500,
               "fill": "$text"
             }
           ]
         },
         {
           "type": "frame",
-          "id": "KDy1E",
-          "name": "AppBar",
-          "reusable": true,
-          "width": 360,
-          "height": 60,
-          "fill": "$bg",
+          "id": "XTCxc",
+          "name": "TopBar",
+          "width": "fill_container",
+          "height": 52,
           "padding": [
             0,
-            8,
+            10,
             0,
-            20
+            22
           ],
           "justifyContent": "space_between",
           "alignItems": "center",
           "children": [
             {
-              "type": "frame",
-              "id": "FqMJe",
-              "name": "Titles",
-              "layout": "vertical",
-              "children": [
-                {
-                  "type": "text",
-                  "id": "RWVuj",
-                  "name": "Title",
-                  "fill": "$text",
-                  "content": "Quilldown",
-                  "fontFamily": "$font-ui",
-                  "fontSize": 22,
-                  "fontWeight": "700",
-                  "letterSpacing": -0.4
-                },
-                {
-                  "type": "text",
-                  "id": "w1orbB",
-                  "x": 0,
-                  "y": 0,
-                  "name": "Subtitle",
-                  "enabled": false,
-                  "fill": "$text-2",
-                  "fontFamily": "$font-ui",
-                  "fontSize": 12,
-                  "fontWeight": "500"
-                }
-              ]
+              "type": "text",
+              "id": "eGCE0",
+              "name": "Wordmark",
+              "fill": "$text-2",
+              "content": "Quilldown",
+              "fontFamily": "$font-ui",
+              "fontSize": 15,
+              "fontWeight": "600",
+              "letterSpacing": -0.1
             },
             {
               "type": "frame",
-              "id": "jxSiV",
-              "name": "Actions",
+              "id": "VuHgL",
+              "name": "More",
+              "width": 40,
+              "height": 40,
+              "justifyContent": "center",
               "alignItems": "center",
               "children": [
                 {
-                  "id": "IL0uO",
-                  "type": "ref",
-                  "ref": "RmqqI",
-                  "name": "Open",
-                  "descendants": {
-                    "lFOvg": {
-                      "icon": "file-plus"
-                    }
-                  }
-                },
-                {
-                  "id": "bPMxv",
-                  "type": "ref",
-                  "ref": "RmqqI",
-                  "name": "More",
-                  "descendants": {
-                    "lFOvg": {
-                      "icon": "ellipsis-vertical"
-                    }
-                  }
+                  "type": "icon",
+                  "id": "rklWl",
+                  "name": "Glyph",
+                  "width": 22,
+                  "height": 22,
+                  "icon": "ellipsis",
+                  "library": "lucide",
+                  "weight": 500,
+                  "fill": "$text"
                 }
               ]
             }
@@ -117,181 +104,763 @@
         },
         {
           "type": "frame",
-          "id": "aHWmK",
-          "name": "PrimaryButton",
-          "reusable": true,
-          "width": 320,
+          "id": "UG9TL",
+          "name": "Title",
+          "width": "fill_container",
+          "layout": "vertical",
+          "padding": [
+            4,
+            22,
+            10,
+            22
+          ],
+          "children": [
+            {
+              "type": "text",
+              "id": "k9fg4h",
+              "name": "Heading",
+              "fill": "$text",
+              "content": "Recent",
+              "fontFamily": "$font-ui",
+              "fontSize": 36,
+              "fontWeight": "700",
+              "letterSpacing": -1
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "NpDD7",
+          "name": "List",
+          "width": "fill_container",
+          "layout": "vertical",
+          "children": [
+            {
+              "type": "frame",
+              "id": "KONrR",
+              "name": "Row doc.pdf",
+              "width": "fill_container",
+              "gap": 16,
+              "padding": [
+                14,
+                22
+              ],
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "sRL5f",
+                  "name": "Kind",
+                  "width": 26,
+                  "height": 26,
+                  "icon": "file-text",
+                  "library": "lucide",
+                  "weight": 500,
+                  "fill": "$pdf"
+                },
+                {
+                  "type": "frame",
+                  "id": "N7E9T",
+                  "name": "Info",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 3,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "jqmEq",
+                      "name": "Name",
+                      "fill": "$text",
+                      "content": "doc.pdf",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 17,
+                      "fontWeight": "500",
+                      "letterSpacing": -0.2
+                    },
+                    {
+                      "type": "text",
+                      "id": "opQEI",
+                      "name": "Meta",
+                      "fill": "$text-2",
+                      "content": "PDF  ·  18 KB  ·  Today",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 12,
+                      "fontWeight": "normal",
+                      "letterSpacing": 0.1
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "rectangle",
+              "id": "wWa3x",
+              "name": "Divider",
+              "fill": "$line",
+              "width": "fill_container",
+              "height": 1
+            },
+            {
+              "type": "frame",
+              "id": "BHP8a",
+              "name": "Row notes.md",
+              "width": "fill_container",
+              "gap": 16,
+              "padding": [
+                14,
+                22
+              ],
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "itnEQ",
+                  "name": "Kind",
+                  "width": 26,
+                  "height": 26,
+                  "icon": "file-text",
+                  "library": "lucide",
+                  "weight": 500,
+                  "fill": "$accent"
+                },
+                {
+                  "type": "frame",
+                  "id": "ffMyD",
+                  "name": "Info",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 3,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "S81adx",
+                      "name": "Name",
+                      "fill": "$text",
+                      "content": "notes.md",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 17,
+                      "fontWeight": "500",
+                      "letterSpacing": -0.2
+                    },
+                    {
+                      "type": "text",
+                      "id": "CHEMr",
+                      "name": "Meta",
+                      "fill": "$text-2",
+                      "content": "MD  ·  2 KB  ·  Today",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 12,
+                      "fontWeight": "normal",
+                      "letterSpacing": 0.1
+                    },
+                    {
+                      "type": "text",
+                      "id": "Rwuur",
+                      "name": "Preview",
+                      "fill": "$text-2",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "First paragraph of the text, long enough to wrap across the screen width so we can compare layouts.",
+                      "lineHeight": 1.4,
+                      "fontFamily": "$font-ui",
+                      "fontSize": 14,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "rectangle",
+              "id": "KEAf8",
+              "name": "Divider",
+              "fill": "$line",
+              "width": "fill_container",
+              "height": 1
+            },
+            {
+              "type": "frame",
+              "id": "F5Sg4",
+              "name": "Row t.txt",
+              "width": "fill_container",
+              "gap": 16,
+              "padding": [
+                14,
+                22
+              ],
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "NzetT",
+                  "name": "Kind",
+                  "width": 26,
+                  "height": 26,
+                  "icon": "file",
+                  "library": "lucide",
+                  "weight": 500,
+                  "fill": "$txt"
+                },
+                {
+                  "type": "frame",
+                  "id": "KKYWD",
+                  "name": "Info",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 3,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "qtOwR",
+                      "name": "Name",
+                      "fill": "$text",
+                      "content": "t.txt",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 17,
+                      "fontWeight": "500",
+                      "letterSpacing": -0.2
+                    },
+                    {
+                      "type": "text",
+                      "id": "zSfto",
+                      "name": "Meta",
+                      "fill": "$text-2",
+                      "content": "TXT  ·  170 B  ·  Yesterday",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 12,
+                      "fontWeight": "normal",
+                      "letterSpacing": 0.1
+                    },
+                    {
+                      "type": "text",
+                      "id": "CC81P",
+                      "name": "Preview",
+                      "fill": "$text-2",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "Second paragraph here. Same paragraph second line.",
+                      "lineHeight": 1.4,
+                      "fontFamily": "$font-ui",
+                      "fontSize": 14,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "rectangle",
+              "id": "l4SML",
+              "name": "Divider",
+              "fill": "$line",
+              "width": "fill_container",
+              "height": 1
+            },
+            {
+              "type": "frame",
+              "id": "kdNlb",
+              "name": "Row README.md",
+              "width": "fill_container",
+              "gap": 16,
+              "padding": [
+                14,
+                22
+              ],
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "yPoXI",
+                  "name": "Kind",
+                  "width": 26,
+                  "height": 26,
+                  "icon": "file-text",
+                  "library": "lucide",
+                  "weight": 500,
+                  "fill": "$accent"
+                },
+                {
+                  "type": "frame",
+                  "id": "hjAev",
+                  "name": "Info",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 3,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "VHSAo",
+                      "name": "Name",
+                      "fill": "$text",
+                      "content": "README.md",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 17,
+                      "fontWeight": "500",
+                      "letterSpacing": -0.2
+                    },
+                    {
+                      "type": "text",
+                      "id": "PTxW6",
+                      "name": "Meta",
+                      "fill": "$text-2",
+                      "content": "MD  ·  9 KB  ·  Mon",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 12,
+                      "fontWeight": "normal",
+                      "letterSpacing": 0.1
+                    },
+                    {
+                      "type": "text",
+                      "id": "ltFED",
+                      "name": "Preview",
+                      "fill": "$text-2",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "Quilldown is a Markdown, text and PDF viewer. Everything stays on your device.",
+                      "lineHeight": 1.4,
+                      "fontFamily": "$font-ui",
+                      "fontSize": 14,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "T2VRA",
+          "layoutPosition": "absolute",
+          "x": 226,
+          "y": 668,
+          "name": "OpenFab",
           "height": 52,
-          "fill": "$accent",
-          "cornerRadius": 14,
-          "gap": 10,
-          "justifyContent": "center",
+          "fill": "$ink",
+          "cornerRadius": 26,
+          "effect": {
+            "type": "shadow",
+            "shadowType": "outer",
+            "color": "#00000040",
+            "offset": {
+              "x": 0,
+              "y": 8
+            },
+            "blur": 24
+          },
+          "gap": 8,
+          "padding": [
+            0,
+            22,
+            0,
+            18
+          ],
           "alignItems": "center",
           "children": [
             {
               "type": "icon",
-              "id": "coofQ",
-              "name": "Icon",
+              "id": "r72uuk",
+              "name": "Plus",
               "width": 20,
               "height": 20,
-              "icon": "file-plus",
+              "icon": "plus",
               "library": "lucide",
-              "fill": "$on-accent"
+              "weight": 500,
+              "fill": "$on-ink"
             },
             {
               "type": "text",
-              "id": "QpgJq",
+              "id": "V74B2",
               "name": "Label",
-              "fill": "$on-accent",
-              "content": "Open file",
+              "fill": "$on-ink",
+              "content": "Open",
               "fontFamily": "$font-ui",
-              "fontSize": 16,
+              "fontSize": 15,
               "fontWeight": "600"
             }
           ]
-        },
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "Z05sS",
+      "x": 440,
+      "y": 0,
+      "name": "v2/Android PDF",
+      "theme": {
+        "mode": "light"
+      },
+      "clip": true,
+      "width": 360,
+      "height": 760,
+      "fill": "$canvas",
+      "layout": "none",
+      "children": [
         {
           "type": "frame",
-          "id": "AWGBg",
-          "name": "Badge/PDF",
-          "reusable": true,
-          "width": 44,
-          "height": 44,
-          "fill": "$pdf-soft",
-          "cornerRadius": "$r-badge",
-          "justifyContent": "center",
-          "alignItems": "center",
+          "id": "ghaLe",
+          "x": 14,
+          "y": 70,
+          "name": "Page",
+          "width": 332,
+          "height": 760,
+          "fill": "#FFFFFF",
+          "cornerRadius": 3,
+          "effect": {
+            "type": "shadow",
+            "shadowType": "outer",
+            "color": "#00000022",
+            "offset": {
+              "x": 0,
+              "y": 2
+            },
+            "blur": 14
+          },
+          "layout": "vertical",
+          "gap": 6,
+          "padding": [
+            26,
+            24,
+            0,
+            24
+          ],
           "children": [
             {
               "type": "text",
-              "id": "l3nc2z",
-              "name": "Ext",
-              "fill": "$pdf",
-              "content": "PDF",
-              "fontFamily": "$font-ui",
-              "fontSize": 12,
-              "fontWeight": "700",
-              "letterSpacing": 0.3
-            }
-          ]
-        },
-        {
-          "type": "frame",
-          "id": "sr9Vl",
-          "name": "Badge/MD",
-          "reusable": true,
-          "width": 44,
-          "height": 44,
-          "fill": "$accent-soft",
-          "cornerRadius": "$r-badge",
-          "justifyContent": "center",
-          "alignItems": "center",
-          "children": [
+              "id": "y7HFB",
+              "name": "Line 1",
+              "fill": "#1C1C1E",
+              "content": "Line 1: The quick brown fox jumps over the lazy dog.",
+              "fontFamily": "JetBrains Mono",
+              "fontSize": 8.6,
+              "fontWeight": "normal"
+            },
             {
               "type": "text",
-              "id": "P7i9V7",
-              "name": "Ext",
-              "fill": "$accent",
-              "content": "MD",
-              "fontFamily": "$font-ui",
-              "fontSize": 12,
-              "fontWeight": "700",
-              "letterSpacing": 0.3
-            }
-          ]
-        },
-        {
-          "type": "frame",
-          "id": "kHmcR",
-          "name": "Badge/TXT",
-          "reusable": true,
-          "width": 44,
-          "height": 44,
-          "fill": "$txt-soft",
-          "cornerRadius": "$r-badge",
-          "justifyContent": "center",
-          "alignItems": "center",
-          "children": [
+              "id": "afIjK",
+              "name": "Line 2",
+              "fill": "#1C1C1E",
+              "content": "Line 2: The quick brown fox jumps over the lazy dog.",
+              "fontFamily": "JetBrains Mono",
+              "fontSize": 8.6,
+              "fontWeight": "normal"
+            },
             {
               "type": "text",
-              "id": "T9LkM",
-              "name": "Ext",
-              "fill": "$txt",
-              "content": "TXT",
-              "fontFamily": "$font-ui",
-              "fontSize": 12,
-              "fontWeight": "700",
-              "letterSpacing": 0.3
-            }
-          ]
-        },
-        {
-          "type": "frame",
-          "id": "eclpY",
-          "name": "Tool",
-          "reusable": true,
-          "width": 44,
-          "height": 44,
-          "fill": "#00000000",
-          "cornerRadius": 22,
-          "justifyContent": "center",
-          "alignItems": "center",
-          "children": [
+              "id": "xULib",
+              "name": "Line 3",
+              "fill": "#1C1C1E",
+              "content": "Line 3: The quick brown fox jumps over the lazy dog.",
+              "fontFamily": "JetBrains Mono",
+              "fontSize": 8.6,
+              "fontWeight": "normal"
+            },
             {
-              "type": "icon",
-              "id": "R9OZ1C",
-              "name": "Glyph",
-              "width": 22,
+              "type": "text",
+              "id": "grM0u",
+              "name": "Line 4",
+              "fill": "#1C1C1E",
+              "content": "Line 4: The quick brown fox jumps over the lazy dog.",
+              "fontFamily": "JetBrains Mono",
+              "fontSize": 8.6,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "yCX1G",
+              "name": "Line 5",
+              "fill": "#1C1C1E",
+              "content": "Line 5: The quick brown fox jumps over the lazy dog.",
+              "fontFamily": "JetBrains Mono",
+              "fontSize": 8.6,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "haCnC",
+              "name": "Line 6",
+              "fill": "#1C1C1E",
+              "content": "Line 6: The quick brown fox jumps over the lazy dog.",
+              "fontFamily": "JetBrains Mono",
+              "fontSize": 8.6,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "P7cDo",
+              "name": "Line 7",
+              "fill": "#1C1C1E",
+              "content": "Line 7: The quick brown fox jumps over the lazy dog.",
+              "fontFamily": "JetBrains Mono",
+              "fontSize": 8.6,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "Ys6Vn",
+              "name": "Line 8",
+              "fill": "#1C1C1E",
+              "content": "Line 8: The quick brown fox jumps over the lazy dog.",
+              "fontFamily": "JetBrains Mono",
+              "fontSize": 8.6,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "GMzCc",
+              "name": "Line 9",
+              "fill": "#1C1C1E",
+              "content": "Line 9: The quick brown fox jumps over the lazy dog.",
+              "fontFamily": "JetBrains Mono",
+              "fontSize": 8.6,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "huvFI",
+              "name": "Line 10",
+              "fill": "#1C1C1E",
+              "content": "Line 10: The quick brown fox jumps over the lazy dog.",
+              "fontFamily": "JetBrains Mono",
+              "fontSize": 8.6,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "bcuKP",
+              "name": "Line 11",
+              "fill": "#1C1C1E",
+              "content": "Line 11: The quick brown fox jumps over the lazy dog.",
+              "fontFamily": "JetBrains Mono",
+              "fontSize": 8.6,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "W1tl8",
+              "name": "Line 12",
+              "fill": "#1C1C1E",
+              "content": "Line 12: The quick brown fox jumps over the lazy dog.",
+              "fontFamily": "JetBrains Mono",
+              "fontSize": 8.6,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "l9e6B",
+              "name": "Line 13",
+              "fill": "#1C1C1E",
+              "content": "Line 13: The quick brown fox jumps over the lazy dog.",
+              "fontFamily": "JetBrains Mono",
+              "fontSize": 8.6,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "Q5XX6",
+              "name": "Line 14",
+              "fill": "#1C1C1E",
+              "content": "Line 14: The quick brown fox jumps over the lazy dog.",
+              "fontFamily": "JetBrains Mono",
+              "fontSize": 8.6,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "rqF2y",
+              "name": "Line 15",
+              "fill": "#1C1C1E",
+              "content": "Line 15: The quick brown fox jumps over the lazy dog.",
+              "fontFamily": "JetBrains Mono",
+              "fontSize": 8.6,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "M2urx",
+              "name": "Line 16",
+              "fill": "#1C1C1E",
+              "content": "Line 16: The quick brown fox jumps over the lazy dog.",
+              "fontFamily": "JetBrains Mono",
+              "fontSize": 8.6,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "Br1hX",
+              "name": "Line 17",
+              "fill": "#1C1C1E",
+              "content": "Line 17: The quick brown fox jumps over the lazy dog.",
+              "fontFamily": "JetBrains Mono",
+              "fontSize": 8.6,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "C9Ejkq",
+              "name": "Line 18",
+              "fill": "#1C1C1E",
+              "content": "Line 18: The quick brown fox jumps over the lazy dog.",
+              "fontFamily": "JetBrains Mono",
+              "fontSize": 8.6,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "zRUhJ",
+              "name": "Line 19",
+              "fill": "#1C1C1E",
+              "content": "Line 19: The quick brown fox jumps over the lazy dog.",
+              "fontFamily": "JetBrains Mono",
+              "fontSize": 8.6,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "BnX21",
+              "name": "Line 20",
+              "fill": "#1C1C1E",
+              "content": "Line 20: The quick brown fox jumps over the lazy dog.",
+              "fontFamily": "JetBrains Mono",
+              "fontSize": 8.6,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "C5z2Ks",
+              "name": "Line 21",
+              "fill": "#1C1C1E",
+              "content": "Line 21: The quick brown fox jumps over the lazy dog.",
+              "fontFamily": "JetBrains Mono",
+              "fontSize": 8.6,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "u6J4lR",
+              "name": "Line 22",
+              "fill": "#1C1C1E",
+              "content": "Line 22: The quick brown fox jumps over the lazy dog.",
+              "fontFamily": "JetBrains Mono",
+              "fontSize": 8.6,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "Pt4Pr",
+              "name": "Line 23",
+              "fill": "#1C1C1E",
+              "content": "Line 23: The quick brown fox jumps over the lazy dog.",
+              "fontFamily": "JetBrains Mono",
+              "fontSize": 8.6,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "aDQtF",
+              "name": "Line 24",
+              "fill": "#1C1C1E",
+              "content": "Line 24: The quick brown fox jumps over the lazy dog.",
+              "fontFamily": "JetBrains Mono",
+              "fontSize": 8.6,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "rectangle",
+              "cornerRadius": 2,
+              "id": "BKgBT",
+              "layoutPosition": "absolute",
+              "x": 20,
+              "y": 79,
+              "name": "Highlight",
+              "fill": "#FFD84D88",
+              "width": 264,
+              "height": 12
+            },
+            {
+              "type": "path",
+              "id": "ufF3J",
+              "layoutPosition": "absolute",
+              "x": 28,
+              "y": 128,
+              "name": "Pen stroke",
+              "geometry": "M0 14c40-14 70 10 110-4s70-6 110 6",
+              "fill": "#00000000",
+              "width": 220,
               "height": 22,
-              "icon": "pen",
-              "library": "lucide",
-              "fill": "$text-2"
+              "stroke": "#D32F2F",
+              "strokeWidth": 2,
+              "strokeLinecap": "round"
             }
           ]
         },
         {
           "type": "frame",
-          "id": "A7VZfd",
-          "name": "Tool/Active",
-          "reusable": true,
-          "width": 44,
-          "height": 44,
-          "fill": "$accent",
-          "cornerRadius": 22,
-          "justifyContent": "center",
-          "alignItems": "center",
-          "children": [
-            {
-              "type": "icon",
-              "id": "NqMnI",
-              "name": "Glyph",
-              "width": 22,
-              "height": 22,
-              "icon": "pen",
-              "library": "lucide",
-              "fill": "$on-accent"
-            }
-          ]
-        },
-        {
-          "type": "frame",
-          "id": "nKLD2",
-          "name": "PagePill",
-          "reusable": true,
-          "height": 36,
-          "fill": "$surface-2",
-          "cornerRadius": 18,
-          "gap": 4,
+          "id": "kpT34",
+          "x": 0,
+          "y": 0,
+          "name": "StatusBar",
+          "width": 360,
+          "height": 28,
           "padding": [
             0,
-            14
+            22
+          ],
+          "justifyContent": "space_between",
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "text",
+              "id": "BQjHZ",
+              "name": "Time",
+              "fill": "$text",
+              "content": "9:41",
+              "fontFamily": "$font-ui",
+              "fontSize": 12,
+              "fontWeight": "600"
+            },
+            {
+              "type": "icon",
+              "id": "UHepz",
+              "name": "Battery",
+              "width": 16,
+              "height": 16,
+              "icon": "battery-full",
+              "library": "lucide",
+              "weight": 500,
+              "fill": "$text"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "dZfaq",
+          "x": 14,
+          "y": 36,
+          "name": "PageGlass",
+          "height": 40,
+          "fill": "$glass",
+          "cornerRadius": 20,
+          "stroke": "$line",
+          "strokeWidth": 1,
+          "effect": {
+            "type": "shadow",
+            "shadowType": "outer",
+            "color": "#00000018",
+            "offset": {
+              "x": 0,
+              "y": 3
+            },
+            "blur": 14
+          },
+          "gap": 5,
+          "padding": [
+            0,
+            16
           ],
           "alignItems": "center",
           "children": [
             {
               "type": "text",
-              "id": "DULHn",
-              "name": "Current",
+              "id": "GwKR5",
+              "name": "Now",
               "fill": "$text",
               "content": "1",
               "fontFamily": "$font-ui",
@@ -300,7 +869,7 @@
             },
             {
               "type": "text",
-              "id": "N8vJo",
+              "id": "gS2zO",
               "name": "Total",
               "fill": "$text-2",
               "content": "/ 3",
@@ -311,345 +880,355 @@
           ]
         },
         {
-          "type": "ellipse",
-          "id": "OW1x3",
-          "name": "Swatch",
-          "reusable": true,
-          "fill": "#000000",
-          "width": 24,
-          "height": 24,
-          "stroke": "$surface",
-          "strokeWidth": 3
-        }
-      ]
-    },
-    {
-      "type": "frame",
-      "id": "LZl0J",
-      "x": 0,
-      "y": 204,
-      "name": "Android/Home",
-      "theme": {
-        "mode": "light"
-      },
-      "clip": true,
-      "width": 360,
-      "height": 760,
-      "fill": "$bg",
-      "layout": "vertical",
-      "children": [
-        {
           "type": "frame",
-          "id": "a0VBi",
-          "name": "StatusBar",
-          "width": "fill_container",
-          "height": 28,
+          "id": "tyy87",
+          "x": 176,
+          "y": 36,
+          "name": "ActionGlass",
+          "height": 40,
+          "fill": "$glass",
+          "cornerRadius": 20,
+          "stroke": "$line",
+          "strokeWidth": 1,
+          "effect": {
+            "type": "shadow",
+            "shadowType": "outer",
+            "color": "#00000018",
+            "offset": {
+              "x": 0,
+              "y": 3
+            },
+            "blur": 14
+          },
           "padding": [
             0,
-            20
+            6
           ],
-          "justifyContent": "space_between",
           "alignItems": "center",
           "children": [
             {
-              "type": "text",
-              "id": "aEzf8",
-              "name": "Time",
-              "fill": "$text",
-              "content": "9:41",
-              "fontFamily": "$font-ui",
-              "fontSize": 12,
-              "fontWeight": "600"
-            },
-            {
-              "type": "icon",
-              "id": "Df0Ic",
-              "name": "Battery",
-              "width": 16,
-              "height": 16,
-              "icon": "battery-full",
-              "library": "lucide",
-              "fill": "$text"
-            }
-          ]
-        },
-        {
-          "id": "qLwfW",
-          "type": "ref",
-          "ref": "KDy1E",
-          "name": "AppBar",
-          "width": "fill_container"
-        },
-        {
-          "type": "frame",
-          "id": "DZRSf",
-          "name": "Content",
-          "width": "fill_container",
-          "layout": "vertical",
-          "gap": 24,
-          "padding": [
-            8,
-            20,
-            24,
-            20
-          ],
-          "children": [
-            {
               "type": "frame",
-              "id": "PjBPg",
-              "name": "OpenCard",
-              "width": "fill_container",
-              "fill": "$surface",
-              "cornerRadius": 20,
-              "stroke": "$line",
-              "strokeWidth": 1,
-              "layout": "vertical",
-              "gap": 16,
-              "padding": 20,
+              "id": "srT9N",
+              "name": "search",
+              "width": 38,
+              "height": 38,
+              "justifyContent": "center",
+              "alignItems": "center",
               "children": [
                 {
-                  "type": "text",
-                  "id": "w9DnfL",
-                  "name": "Lead",
-                  "fill": "$text-2",
-                  "textGrowth": "fixed-width",
-                  "width": "fill_container",
-                  "content": "Read Markdown, text and PDF. Mark up PDFs with a pen. Everything stays on your device.",
-                  "lineHeight": 1.45,
-                  "fontFamily": "$font-ui",
-                  "fontSize": 15,
-                  "fontWeight": "normal"
-                },
-                {
-                  "id": "c9Tbr",
-                  "type": "ref",
-                  "ref": "aHWmK",
-                  "name": "OpenButton",
-                  "width": "fill_container"
+                  "type": "icon",
+                  "id": "HAWSu",
+                  "name": "Glyph",
+                  "width": 20,
+                  "height": 20,
+                  "icon": "search",
+                  "library": "lucide",
+                  "weight": 500,
+                  "fill": "$text"
                 }
               ]
             },
             {
               "type": "frame",
-              "id": "E71KwB",
-              "name": "Recent",
-              "width": "fill_container",
-              "layout": "vertical",
-              "gap": 10,
+              "id": "tbtLZ",
+              "name": "bookmark",
+              "width": 38,
+              "height": 38,
+              "justifyContent": "center",
+              "alignItems": "center",
               "children": [
                 {
-                  "type": "text",
-                  "id": "sRA7h",
-                  "name": "SectionLabel",
-                  "fill": "$text-2",
-                  "content": "RECENT",
-                  "fontFamily": "$font-ui",
-                  "fontSize": 12,
-                  "fontWeight": "700",
-                  "letterSpacing": 1
-                },
+                  "type": "icon",
+                  "id": "vRTUf",
+                  "name": "Glyph",
+                  "width": 20,
+                  "height": 20,
+                  "icon": "bookmark",
+                  "library": "lucide",
+                  "weight": 500,
+                  "fill": "$text"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "zar47",
+              "name": "list",
+              "width": 38,
+              "height": 38,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
                 {
-                  "type": "frame",
-                  "id": "cWNL5",
-                  "name": "RecentList",
-                  "clip": true,
-                  "width": "fill_container",
-                  "fill": "$surface",
-                  "cornerRadius": 20,
-                  "stroke": "$line",
-                  "strokeWidth": 1,
-                  "layout": "vertical",
-                  "children": [
-                    {
-                      "type": "frame",
-                      "id": "Y9cya2",
-                      "name": "Row doc.pdf",
-                      "width": "fill_container",
-                      "stroke": "$line",
-                      "strokeWidth": {
-                        "bottom": 1
-                      },
-                      "strokeAlignment": "inner",
-                      "gap": 14,
-                      "padding": 16,
-                      "children": [
-                        {
-                          "id": "kwH4H",
-                          "type": "ref",
-                          "ref": "AWGBg",
-                          "name": "Badge"
-                        },
-                        {
-                          "type": "frame",
-                          "id": "zJt1t",
-                          "name": "Info",
-                          "width": "fill_container",
-                          "layout": "vertical",
-                          "gap": 3,
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "T4QYhr",
-                              "name": "Name",
-                              "fill": "$text",
-                              "content": "doc.pdf",
-                              "fontFamily": "$font-ui",
-                              "fontSize": 16,
-                              "fontWeight": "600"
-                            },
-                            {
-                              "type": "text",
-                              "id": "K5Zca",
-                              "name": "Meta",
-                              "fill": "$text-2",
-                              "content": "Today 3:44 PM  ·  18 KB",
-                              "fontFamily": "$font-ui",
-                              "fontSize": 12,
-                              "fontWeight": "500"
-                            },
-                            {
-                              "type": "text",
-                              "id": "TaQbm",
-                              "name": "Preview",
-                              "fill": "$text-2",
-                              "textGrowth": "fixed-width",
-                              "width": "fill_container",
-                              "content": "3 pages",
-                              "lineHeight": 1.4,
-                              "fontFamily": "$font-ui",
-                              "fontSize": 13,
-                              "fontWeight": "normal"
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "P7fcy",
-                      "name": "Row notes.md",
-                      "width": "fill_container",
-                      "stroke": "$line",
-                      "strokeWidth": {
-                        "bottom": 1
-                      },
-                      "strokeAlignment": "inner",
-                      "gap": 14,
-                      "padding": 16,
-                      "children": [
-                        {
-                          "id": "gsI8T",
-                          "type": "ref",
-                          "ref": "sr9Vl",
-                          "name": "Badge"
-                        },
-                        {
-                          "type": "frame",
-                          "id": "HjnPE",
-                          "name": "Info",
-                          "width": "fill_container",
-                          "layout": "vertical",
-                          "gap": 3,
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "Y8KxQ",
-                              "name": "Name",
-                              "fill": "$text",
-                              "content": "notes.md",
-                              "fontFamily": "$font-ui",
-                              "fontSize": 16,
-                              "fontWeight": "600"
-                            },
-                            {
-                              "type": "text",
-                              "id": "iXnct",
-                              "name": "Meta",
-                              "fill": "$text-2",
-                              "content": "Today 1:59 PM  ·  2 KB",
-                              "fontFamily": "$font-ui",
-                              "fontSize": 12,
-                              "fontWeight": "500"
-                            },
-                            {
-                              "type": "text",
-                              "id": "rLLed",
-                              "name": "Preview",
-                              "fill": "$text-2",
-                              "textGrowth": "fixed-width",
-                              "width": "fill_container",
-                              "content": "First paragraph of the text, long enough to wrap across the screen width so we can compare",
-                              "lineHeight": 1.4,
-                              "fontFamily": "$font-ui",
-                              "fontSize": 13,
-                              "fontWeight": "normal"
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "x0FP3",
-                      "name": "Row t.txt",
-                      "width": "fill_container",
-                      "stroke": "$line",
-                      "strokeAlignment": "inner",
-                      "gap": 14,
-                      "padding": 16,
-                      "children": [
-                        {
-                          "id": "eSAA0",
-                          "type": "ref",
-                          "ref": "kHmcR",
-                          "name": "Badge"
-                        },
-                        {
-                          "type": "frame",
-                          "id": "yqwRX",
-                          "name": "Info",
-                          "width": "fill_container",
-                          "layout": "vertical",
-                          "gap": 3,
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "aXVk9",
-                              "name": "Name",
-                              "fill": "$text",
-                              "content": "t.txt",
-                              "fontFamily": "$font-ui",
-                              "fontSize": 16,
-                              "fontWeight": "600"
-                            },
-                            {
-                              "type": "text",
-                              "id": "FSvJp",
-                              "name": "Meta",
-                              "fill": "$text-2",
-                              "content": "Yesterday  ·  170 B",
-                              "fontFamily": "$font-ui",
-                              "fontSize": 12,
-                              "fontWeight": "500"
-                            },
-                            {
-                              "type": "text",
-                              "id": "s0etXb",
-                              "name": "Preview",
-                              "fill": "$text-2",
-                              "textGrowth": "fixed-width",
-                              "width": "fill_container",
-                              "content": "First paragraph of the text, long enough to wrap across the screen width",
-                              "lineHeight": 1.4,
-                              "fontFamily": "$font-ui",
-                              "fontSize": 13,
-                              "fontWeight": "normal"
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
+                  "type": "icon",
+                  "id": "YcmmJ",
+                  "name": "Glyph",
+                  "width": 20,
+                  "height": 20,
+                  "icon": "list",
+                  "library": "lucide",
+                  "weight": 500,
+                  "fill": "$text"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "WpXkH",
+              "name": "save",
+              "width": 38,
+              "height": 38,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "qjuUS",
+                  "name": "Glyph",
+                  "width": 20,
+                  "height": 20,
+                  "icon": "save",
+                  "library": "lucide",
+                  "weight": 500,
+                  "fill": "$text"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "qLo2u",
+          "x": 117,
+          "y": 586,
+          "name": "Swatches",
+          "height": 40,
+          "fill": "$ink",
+          "cornerRadius": 20,
+          "effect": {
+            "type": "shadow",
+            "shadowType": "outer",
+            "color": "#00000040",
+            "offset": {
+              "x": 0,
+              "y": 6
+            },
+            "blur": 20
+          },
+          "gap": 12,
+          "padding": [
+            0,
+            16
+          ],
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "ellipse",
+              "id": "dvQVR",
+              "name": "Swatch",
+              "fill": "#FFFFFF",
+              "width": 20,
+              "height": 20
+            },
+            {
+              "type": "ellipse",
+              "id": "U8czF",
+              "name": "Swatch",
+              "fill": "#FF6B6B",
+              "width": 20,
+              "height": 20
+            },
+            {
+              "type": "ellipse",
+              "id": "HfvGF",
+              "name": "Swatch",
+              "fill": "#6EA8FF",
+              "width": 20,
+              "height": 20
+            },
+            {
+              "type": "ellipse",
+              "id": "QAxCc",
+              "name": "Swatch",
+              "fill": "#5BD38A",
+              "width": 20,
+              "height": 20
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "UMUNy",
+          "x": 40,
+          "y": 642,
+          "name": "ToolDock",
+          "height": 60,
+          "fill": "$ink",
+          "cornerRadius": 30,
+          "effect": {
+            "type": "shadow",
+            "shadowType": "outer",
+            "color": "#00000050",
+            "offset": {
+              "x": 0,
+              "y": 10
+            },
+            "blur": 28
+          },
+          "gap": 2,
+          "padding": [
+            0,
+            8
+          ],
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "frame",
+              "id": "N2prhS",
+              "name": "hand",
+              "width": 44,
+              "height": 44,
+              "fill": "#00000000",
+              "cornerRadius": 22,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "CKPi6",
+                  "name": "Glyph",
+                  "width": 21,
+                  "height": 21,
+                  "icon": "hand",
+                  "library": "lucide",
+                  "weight": 500,
+                  "fill": "$ink-2"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "a55xE",
+              "name": "highlighter",
+              "width": 44,
+              "height": 44,
+              "fill": "#00000000",
+              "cornerRadius": 22,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "t5uuxn",
+                  "name": "Glyph",
+                  "width": 21,
+                  "height": 21,
+                  "icon": "highlighter",
+                  "library": "lucide",
+                  "weight": 500,
+                  "fill": "$ink-2"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "WES0L",
+              "name": "pen",
+              "width": 44,
+              "height": 44,
+              "fill": "#FFFFFF",
+              "cornerRadius": 22,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "Il88f",
+                  "name": "Glyph",
+                  "width": 21,
+                  "height": 21,
+                  "icon": "pen",
+                  "library": "lucide",
+                  "weight": 500,
+                  "fill": "#1C1C1E"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "ZnhEA",
+              "name": "pencil",
+              "width": 44,
+              "height": 44,
+              "fill": "#00000000",
+              "cornerRadius": 22,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "BP7s3",
+                  "name": "Glyph",
+                  "width": 21,
+                  "height": 21,
+                  "icon": "pencil",
+                  "library": "lucide",
+                  "weight": 500,
+                  "fill": "$ink-2"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "Da612",
+              "name": "eraser",
+              "width": 44,
+              "height": 44,
+              "fill": "#00000000",
+              "cornerRadius": 22,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "wLZB7",
+                  "name": "Glyph",
+                  "width": 21,
+                  "height": 21,
+                  "icon": "eraser",
+                  "library": "lucide",
+                  "weight": 500,
+                  "fill": "$ink-2"
+                }
+              ]
+            },
+            {
+              "type": "rectangle",
+              "id": "FQbeH",
+              "name": "Divider",
+              "fill": "#FFFFFF30",
+              "width": 1,
+              "height": 22
+            },
+            {
+              "type": "frame",
+              "id": "Q1EKF",
+              "name": "undo",
+              "width": 44,
+              "height": 44,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "Btj50",
+                  "name": "Glyph",
+                  "width": 21,
+                  "height": 21,
+                  "icon": "undo-2",
+                  "library": "lucide",
+                  "weight": 500,
+                  "fill": "$ink-2"
                 }
               ]
             }
@@ -659,63 +1238,27 @@
     },
     {
       "type": "frame",
-      "id": "F3O7w",
-      "x": 0,
-      "y": 1044,
-      "name": "Android/PDF reader",
+      "id": "Dc2iD",
+      "x": 880,
+      "y": 0,
+      "name": "v2/Mac Reading",
       "theme": {
         "mode": "light"
       },
       "clip": true,
-      "width": 360,
-      "height": 760,
+      "width": 1000,
+      "height": 640,
       "fill": "$bg",
+      "cornerRadius": 14,
       "layout": "vertical",
       "children": [
         {
           "type": "frame",
-          "id": "QvcRh",
-          "name": "StatusBar",
+          "id": "f4vzWj",
+          "name": "Titlebar",
           "width": "fill_container",
-          "height": 28,
+          "height": 52,
           "padding": [
-            0,
-            20
-          ],
-          "justifyContent": "space_between",
-          "alignItems": "center",
-          "children": [
-            {
-              "type": "text",
-              "id": "pG085",
-              "name": "Time",
-              "fill": "$text",
-              "content": "9:41",
-              "fontFamily": "$font-ui",
-              "fontSize": 12,
-              "fontWeight": "600"
-            },
-            {
-              "type": "icon",
-              "id": "QTred",
-              "name": "Battery",
-              "width": 16,
-              "height": 16,
-              "icon": "battery-full",
-              "library": "lucide",
-              "fill": "$text"
-            }
-          ]
-        },
-        {
-          "type": "frame",
-          "id": "DJFaH",
-          "name": "TopBar",
-          "width": "fill_container",
-          "height": 56,
-          "padding": [
-            0,
-            8,
             0,
             16
           ],
@@ -724,89 +1267,151 @@
           "children": [
             {
               "type": "frame",
-              "id": "LAiGM",
-              "name": "Left",
-              "gap": 12,
+              "id": "UEL6D",
+              "name": "Traffic",
+              "width": 200,
+              "gap": 8,
               "alignItems": "center",
               "children": [
                 {
-                  "id": "UEX2Q",
-                  "type": "ref",
-                  "ref": "nKLD2",
-                  "name": "PagePill"
+                  "type": "ellipse",
+                  "id": "hhCPZ",
+                  "name": "Dot",
+                  "fill": "#FF5F57",
+                  "width": 12,
+                  "height": 12
                 },
                 {
-                  "type": "text",
-                  "id": "Ml2zy",
-                  "name": "FileName",
-                  "fill": "$text",
-                  "content": "doc.pdf",
-                  "fontFamily": "$font-ui",
-                  "fontSize": 15,
-                  "fontWeight": "600"
+                  "type": "ellipse",
+                  "id": "xSD17",
+                  "name": "Dot",
+                  "fill": "#FEBC2E",
+                  "width": 12,
+                  "height": 12
+                },
+                {
+                  "type": "ellipse",
+                  "id": "n99Tmz",
+                  "name": "Dot",
+                  "fill": "#28C840",
+                  "width": 12,
+                  "height": 12
                 }
               ]
             },
             {
+              "type": "text",
+              "id": "jFmK8",
+              "name": "Title",
+              "fill": "$text-2",
+              "content": "notes.md",
+              "fontFamily": "$font-ui",
+              "fontSize": 13,
+              "fontWeight": "600"
+            },
+            {
               "type": "frame",
-              "id": "AzKYi",
-              "name": "Actions",
+              "id": "x7MIC",
+              "name": "Controls",
+              "width": 200,
+              "gap": 8,
+              "justifyContent": "end",
               "alignItems": "center",
               "children": [
                 {
-                  "id": "zq4Z0",
-                  "type": "ref",
-                  "ref": "RmqqI",
-                  "name": "search",
-                  "descendants": {
-                    "lFOvg": {
-                      "icon": "search"
+                  "type": "frame",
+                  "id": "dn12C",
+                  "name": "ReadEdit",
+                  "height": 30,
+                  "fill": "$fill",
+                  "cornerRadius": 15,
+                  "padding": 3,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "j8nwRo",
+                      "name": "Read",
+                      "height": 24,
+                      "fill": "$surface",
+                      "cornerRadius": 12,
+                      "effect": {
+                        "type": "shadow",
+                        "shadowType": "outer",
+                        "color": "#00000022",
+                        "offset": {
+                          "x": 0,
+                          "y": 1
+                        },
+                        "blur": 3
+                      },
+                      "padding": [
+                        0,
+                        14
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "n6L0Kf",
+                          "name": "Label",
+                          "fill": "$text",
+                          "content": "Read",
+                          "fontFamily": "$font-ui",
+                          "fontSize": 12,
+                          "fontWeight": "600"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "VusVd",
+                      "name": "Edit",
+                      "height": 24,
+                      "fill": "#00000000",
+                      "cornerRadius": 12,
+                      "padding": [
+                        0,
+                        14
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "CScIJ",
+                          "name": "Label",
+                          "fill": "$text-2",
+                          "content": "Edit",
+                          "fontFamily": "$font-ui",
+                          "fontSize": 12,
+                          "fontWeight": "600"
+                        }
+                      ]
                     }
-                  }
+                  ]
                 },
                 {
-                  "id": "WSlaZ",
-                  "type": "ref",
-                  "ref": "RmqqI",
-                  "name": "bookmark",
-                  "descendants": {
-                    "lFOvg": {
-                      "icon": "bookmark"
+                  "type": "frame",
+                  "id": "s75AE",
+                  "name": "Search",
+                  "width": 30,
+                  "height": 30,
+                  "cornerRadius": 15,
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "d00lM7",
+                      "name": "Glyph",
+                      "width": 16,
+                      "height": 16,
+                      "icon": "search",
+                      "library": "lucide",
+                      "weight": 500,
+                      "fill": "$text-2"
                     }
-                  }
-                },
-                {
-                  "id": "ltxq2",
-                  "type": "ref",
-                  "ref": "RmqqI",
-                  "name": "list",
-                  "descendants": {
-                    "lFOvg": {
-                      "icon": "list"
-                    }
-                  }
-                },
-                {
-                  "id": "r1BhT",
-                  "type": "ref",
-                  "ref": "RmqqI",
-                  "name": "save",
-                  "descendants": {
-                    "lFOvg": {
-                      "icon": "save"
-                    }
-                  }
-                },
-                {
-                  "type": "ellipse",
-                  "id": "N4uzxU",
-                  "layoutPosition": "absolute",
-                  "x": -4,
-                  "y": 10,
-                  "name": "UnsavedDot",
-                  "fill": "$accent",
-                  "width": 8,
-                  "height": 8
+                  ]
                 }
               ]
             }
@@ -814,293 +1419,259 @@
         },
         {
           "type": "frame",
-          "id": "j5GiX",
-          "name": "Canvas",
-          "clip": true,
+          "id": "BX669",
+          "name": "Page",
           "width": "fill_container",
           "height": "fill_container",
-          "fill": "$surface-2",
           "layout": "vertical",
           "padding": [
-            8,
-            12,
+            24,
             0,
-            12
+            0,
+            0
           ],
           "alignItems": "center",
           "children": [
             {
               "type": "frame",
-              "id": "O5pd3A",
-              "name": "Page",
-              "width": "fill_container",
-              "height": 700,
-              "fill": "#FFFFFF",
-              "effect": {
-                "type": "shadow",
-                "shadowType": "outer",
-                "color": "#00000022",
-                "offset": {
-                  "x": 0,
-                  "y": 2
-                },
-                "blur": 10
-              },
+              "id": "qmtVQ",
+              "name": "Column",
+              "width": 680,
               "layout": "vertical",
-              "gap": 5,
-              "padding": [
-                22,
-                20,
-                0,
-                20
-              ],
+              "gap": 18,
               "children": [
                 {
                   "type": "text",
-                  "id": "vdn3A",
-                  "name": "Line 1",
-                  "fill": "#1B1B1D",
-                  "content": "Line 1: The quick brown fox jumps over the lazy dog.",
-                  "fontFamily": "JetBrains Mono",
-                  "fontSize": 8.5,
-                  "fontWeight": "normal"
+                  "id": "qMVyY",
+                  "name": "Heading",
+                  "fill": "$text",
+                  "content": "Field notes",
+                  "fontFamily": "$font-ui",
+                  "fontSize": 34,
+                  "fontWeight": "700",
+                  "letterSpacing": -1
                 },
                 {
                   "type": "text",
-                  "id": "apYOz",
-                  "name": "Line 2",
-                  "fill": "#1B1B1D",
-                  "content": "Line 2: The quick brown fox jumps over the lazy dog.",
-                  "fontFamily": "JetBrains Mono",
-                  "fontSize": 8.5,
-                  "fontWeight": "normal"
+                  "id": "ZUuTh",
+                  "name": "Paragraph",
+                  "fill": "$text",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "Reading and editing share one page. The text keeps its width, size and position when you start typing, so the page you were reading is the page you edit.",
+                  "lineHeight": 1.72,
+                  "fontFamily": "$font-ui",
+                  "fontSize": 17,
+                  "fontWeight": "normal",
+                  "letterSpacing": -0.05
                 },
                 {
                   "type": "text",
-                  "id": "bTanL",
-                  "name": "Line 3",
-                  "fill": "#1B1B1D",
-                  "content": "Line 3: The quick brown fox jumps over the lazy dog.",
-                  "fontFamily": "JetBrains Mono",
-                  "fontSize": 8.5,
-                  "fontWeight": "normal"
+                  "id": "SpWV3",
+                  "name": "Heading 2",
+                  "fill": "$text",
+                  "content": "Why it matters",
+                  "fontFamily": "$font-ui",
+                  "fontSize": 22,
+                  "fontWeight": "650",
+                  "letterSpacing": -0.4
                 },
                 {
                   "type": "text",
-                  "id": "e3xVIH",
-                  "name": "Line 4",
-                  "fill": "#1B1B1D",
-                  "content": "Line 4: The quick brown fox jumps over the lazy dog.",
-                  "fontFamily": "JetBrains Mono",
-                  "fontSize": 8.5,
-                  "fontWeight": "normal"
-                },
+                  "id": "S0TOZG",
+                  "name": "Paragraph",
+                  "fill": "$text",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "A split view moves the preview sideways. Here nothing moves; only the markup characters appear, in a quiet gray, so you can see what you are changing.",
+                  "lineHeight": 1.72,
+                  "fontFamily": "$font-ui",
+                  "fontSize": 17,
+                  "fontWeight": "normal",
+                  "letterSpacing": -0.05
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "jIS0w",
+      "x": 1960,
+      "y": 0,
+      "name": "v2/Mac Editing (same page)",
+      "theme": {
+        "mode": "light"
+      },
+      "clip": true,
+      "width": 1000,
+      "height": 640,
+      "fill": "$bg",
+      "cornerRadius": 14,
+      "layout": "vertical",
+      "children": [
+        {
+          "type": "frame",
+          "id": "b5F6V3",
+          "name": "Titlebar",
+          "width": "fill_container",
+          "height": 52,
+          "padding": [
+            0,
+            16
+          ],
+          "justifyContent": "space_between",
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "frame",
+              "id": "Q0EKz",
+              "name": "Traffic",
+              "width": 200,
+              "gap": 8,
+              "alignItems": "center",
+              "children": [
                 {
-                  "type": "text",
-                  "id": "wKKn1",
-                  "name": "Line 5",
-                  "fill": "#1B1B1D",
-                  "content": "Line 5: The quick brown fox jumps over the lazy dog.",
-                  "fontFamily": "JetBrains Mono",
-                  "fontSize": 8.5,
-                  "fontWeight": "normal"
-                },
-                {
-                  "type": "text",
-                  "id": "YG7aZ",
-                  "name": "Line 6",
-                  "fill": "#1B1B1D",
-                  "content": "Line 6: The quick brown fox jumps over the lazy dog.",
-                  "fontFamily": "JetBrains Mono",
-                  "fontSize": 8.5,
-                  "fontWeight": "normal"
-                },
-                {
-                  "type": "text",
-                  "id": "Shifd",
-                  "name": "Line 7",
-                  "fill": "#1B1B1D",
-                  "content": "Line 7: The quick brown fox jumps over the lazy dog.",
-                  "fontFamily": "JetBrains Mono",
-                  "fontSize": 8.5,
-                  "fontWeight": "normal"
-                },
-                {
-                  "type": "text",
-                  "id": "vLBoV",
-                  "name": "Line 8",
-                  "fill": "#1B1B1D",
-                  "content": "Line 8: The quick brown fox jumps over the lazy dog.",
-                  "fontFamily": "JetBrains Mono",
-                  "fontSize": 8.5,
-                  "fontWeight": "normal"
-                },
-                {
-                  "type": "text",
-                  "id": "ohdAT",
-                  "name": "Line 9",
-                  "fill": "#1B1B1D",
-                  "content": "Line 9: The quick brown fox jumps over the lazy dog.",
-                  "fontFamily": "JetBrains Mono",
-                  "fontSize": 8.5,
-                  "fontWeight": "normal"
-                },
-                {
-                  "type": "text",
-                  "id": "w66605",
-                  "name": "Line 10",
-                  "fill": "#1B1B1D",
-                  "content": "Line 10: The quick brown fox jumps over the lazy dog.",
-                  "fontFamily": "JetBrains Mono",
-                  "fontSize": 8.5,
-                  "fontWeight": "normal"
-                },
-                {
-                  "type": "text",
-                  "id": "C2OVI1",
-                  "name": "Line 11",
-                  "fill": "#1B1B1D",
-                  "content": "Line 11: The quick brown fox jumps over the lazy dog.",
-                  "fontFamily": "JetBrains Mono",
-                  "fontSize": 8.5,
-                  "fontWeight": "normal"
-                },
-                {
-                  "type": "text",
-                  "id": "zUKHz",
-                  "name": "Line 12",
-                  "fill": "#1B1B1D",
-                  "content": "Line 12: The quick brown fox jumps over the lazy dog.",
-                  "fontFamily": "JetBrains Mono",
-                  "fontSize": 8.5,
-                  "fontWeight": "normal"
-                },
-                {
-                  "type": "text",
-                  "id": "YWQdB",
-                  "name": "Line 13",
-                  "fill": "#1B1B1D",
-                  "content": "Line 13: The quick brown fox jumps over the lazy dog.",
-                  "fontFamily": "JetBrains Mono",
-                  "fontSize": 8.5,
-                  "fontWeight": "normal"
-                },
-                {
-                  "type": "text",
-                  "id": "jO6nJ",
-                  "name": "Line 14",
-                  "fill": "#1B1B1D",
-                  "content": "Line 14: The quick brown fox jumps over the lazy dog.",
-                  "fontFamily": "JetBrains Mono",
-                  "fontSize": 8.5,
-                  "fontWeight": "normal"
-                },
-                {
-                  "type": "text",
-                  "id": "H1vrjH",
-                  "name": "Line 15",
-                  "fill": "#1B1B1D",
-                  "content": "Line 15: The quick brown fox jumps over the lazy dog.",
-                  "fontFamily": "JetBrains Mono",
-                  "fontSize": 8.5,
-                  "fontWeight": "normal"
-                },
-                {
-                  "type": "text",
-                  "id": "vElxj",
-                  "name": "Line 16",
-                  "fill": "#1B1B1D",
-                  "content": "Line 16: The quick brown fox jumps over the lazy dog.",
-                  "fontFamily": "JetBrains Mono",
-                  "fontSize": 8.5,
-                  "fontWeight": "normal"
-                },
-                {
-                  "type": "text",
-                  "id": "dHsCl",
-                  "name": "Line 17",
-                  "fill": "#1B1B1D",
-                  "content": "Line 17: The quick brown fox jumps over the lazy dog.",
-                  "fontFamily": "JetBrains Mono",
-                  "fontSize": 8.5,
-                  "fontWeight": "normal"
-                },
-                {
-                  "type": "text",
-                  "id": "ujeNZ",
-                  "name": "Line 18",
-                  "fill": "#1B1B1D",
-                  "content": "Line 18: The quick brown fox jumps over the lazy dog.",
-                  "fontFamily": "JetBrains Mono",
-                  "fontSize": 8.5,
-                  "fontWeight": "normal"
-                },
-                {
-                  "type": "text",
-                  "id": "Hdmtb",
-                  "name": "Line 19",
-                  "fill": "#1B1B1D",
-                  "content": "Line 19: The quick brown fox jumps over the lazy dog.",
-                  "fontFamily": "JetBrains Mono",
-                  "fontSize": 8.5,
-                  "fontWeight": "normal"
-                },
-                {
-                  "type": "text",
-                  "id": "R8WTn3",
-                  "name": "Line 20",
-                  "fill": "#1B1B1D",
-                  "content": "Line 20: The quick brown fox jumps over the lazy dog.",
-                  "fontFamily": "JetBrains Mono",
-                  "fontSize": 8.5,
-                  "fontWeight": "normal"
-                },
-                {
-                  "type": "text",
-                  "id": "gx2W3",
-                  "name": "Line 21",
-                  "fill": "#1B1B1D",
-                  "content": "Line 21: The quick brown fox jumps over the lazy dog.",
-                  "fontFamily": "JetBrains Mono",
-                  "fontSize": 8.5,
-                  "fontWeight": "normal"
-                },
-                {
-                  "type": "text",
-                  "id": "I0Psw",
-                  "name": "Line 22",
-                  "fill": "#1B1B1D",
-                  "content": "Line 22: The quick brown fox jumps over the lazy dog.",
-                  "fontFamily": "JetBrains Mono",
-                  "fontSize": 8.5,
-                  "fontWeight": "normal"
-                },
-                {
-                  "type": "rectangle",
-                  "cornerRadius": 2,
-                  "id": "nby30",
-                  "layoutPosition": "absolute",
-                  "x": 18,
-                  "y": 60,
-                  "name": "Highlight",
-                  "fill": "#FFE14D88",
-                  "width": 250,
+                  "type": "ellipse",
+                  "id": "loFWV",
+                  "name": "Dot",
+                  "fill": "#FF5F57",
+                  "width": 12,
                   "height": 12
                 },
                 {
-                  "type": "path",
-                  "id": "XnQcW",
-                  "layoutPosition": "absolute",
-                  "x": 26,
-                  "y": 112,
-                  "name": "Pen stroke",
-                  "geometry": "M0 14c40-14 70 10 110-4s70-6 100 6",
-                  "fill": "#00000000",
-                  "width": 210,
-                  "height": 22,
-                  "stroke": "#D32F2F",
-                  "strokeWidth": 2,
-                  "strokeLinecap": "round"
+                  "type": "ellipse",
+                  "id": "W1KK8E",
+                  "name": "Dot",
+                  "fill": "#FEBC2E",
+                  "width": 12,
+                  "height": 12
+                },
+                {
+                  "type": "ellipse",
+                  "id": "GPm3t",
+                  "name": "Dot",
+                  "fill": "#28C840",
+                  "width": 12,
+                  "height": 12
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "RInS8",
+              "name": "Title",
+              "fill": "$text-2",
+              "content": "notes.md",
+              "fontFamily": "$font-ui",
+              "fontSize": 13,
+              "fontWeight": "600"
+            },
+            {
+              "type": "frame",
+              "id": "f2VFKS",
+              "name": "Controls",
+              "width": 200,
+              "gap": 8,
+              "justifyContent": "end",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "rD4zW",
+                  "name": "ReadEdit",
+                  "height": 30,
+                  "fill": "$fill",
+                  "cornerRadius": 15,
+                  "padding": 3,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "cNkFG",
+                      "name": "Read",
+                      "height": 24,
+                      "fill": "#00000000",
+                      "cornerRadius": 12,
+                      "padding": [
+                        0,
+                        14
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "w1adFW",
+                          "name": "Label",
+                          "fill": "$text-2",
+                          "content": "Read",
+                          "fontFamily": "$font-ui",
+                          "fontSize": 12,
+                          "fontWeight": "600"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "MtBGX",
+                      "name": "Edit",
+                      "height": 24,
+                      "fill": "$surface",
+                      "cornerRadius": 12,
+                      "effect": {
+                        "type": "shadow",
+                        "shadowType": "outer",
+                        "color": "#00000022",
+                        "offset": {
+                          "x": 0,
+                          "y": 1
+                        },
+                        "blur": 3
+                      },
+                      "padding": [
+                        0,
+                        14
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "WPPAY",
+                          "name": "Label",
+                          "fill": "$text",
+                          "content": "Edit",
+                          "fontFamily": "$font-ui",
+                          "fontSize": 12,
+                          "fontWeight": "600"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "p3DL2k",
+                  "name": "Search",
+                  "width": 30,
+                  "height": 30,
+                  "cornerRadius": 15,
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "LxKSE",
+                      "name": "Glyph",
+                      "width": 16,
+                      "height": 16,
+                      "icon": "search",
+                      "library": "lucide",
+                      "weight": 500,
+                      "fill": "$text-2"
+                    }
+                  ]
                 }
               ]
             }
@@ -1108,164 +1679,121 @@
         },
         {
           "type": "frame",
-          "id": "x3HI3v",
-          "layoutPosition": "absolute",
-          "x": 0,
-          "y": 560,
-          "name": "DockLayer",
-          "width": 360,
+          "id": "r4bMzR",
+          "name": "Page",
+          "width": "fill_container",
+          "height": "fill_container",
           "layout": "vertical",
-          "gap": 10,
+          "padding": [
+            24,
+            0,
+            0,
+            0
+          ],
           "alignItems": "center",
           "children": [
             {
               "type": "frame",
-              "id": "NYUEi",
-              "name": "Swatches",
-              "fill": "$surface",
-              "cornerRadius": 20,
-              "effect": {
-                "type": "shadow",
-                "shadowType": "outer",
-                "color": "#00000026",
-                "offset": {
-                  "x": 0,
-                  "y": 4
-                },
-                "blur": 16
-              },
-              "gap": 10,
-              "padding": [
-                8,
-                14
-              ],
-              "alignItems": "center",
+              "id": "rqxtm",
+              "name": "Column",
+              "width": 680,
+              "layout": "vertical",
+              "gap": 18,
               "children": [
                 {
-                  "id": "Y0y3He",
-                  "type": "ref",
-                  "ref": "OW1x3",
-                  "name": "Swatch",
-                  "fill": "#000000"
-                },
-                {
-                  "id": "E5OwW",
-                  "type": "ref",
-                  "ref": "OW1x3",
-                  "name": "Swatch",
-                  "fill": "#D32F2F"
-                },
-                {
-                  "id": "LGaAM",
-                  "type": "ref",
-                  "ref": "OW1x3",
-                  "name": "Swatch",
-                  "fill": "#1976D2"
-                },
-                {
-                  "id": "RpY5d",
-                  "type": "ref",
-                  "ref": "OW1x3",
-                  "name": "Swatch",
-                  "fill": "#2E7D32"
-                }
-              ]
-            },
-            {
-              "type": "frame",
-              "id": "IqKNo",
-              "name": "ToolDock",
-              "fill": "$surface",
-              "cornerRadius": 32,
-              "stroke": "$line",
-              "strokeWidth": 1,
-              "effect": {
-                "type": "shadow",
-                "shadowType": "outer",
-                "color": "#00000030",
-                "offset": {
-                  "x": 0,
-                  "y": 6
-                },
-                "blur": 20
-              },
-              "gap": 2,
-              "padding": 6,
-              "alignItems": "center",
-              "children": [
-                {
-                  "id": "LTmDS",
-                  "type": "ref",
-                  "ref": "eclpY",
-                  "name": "hand",
-                  "descendants": {
-                    "R9OZ1C": {
-                      "icon": "hand"
+                  "type": "frame",
+                  "id": "mxsKa",
+                  "name": "H1 line",
+                  "gap": 10,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "xpKaj",
+                      "name": "Marker",
+                      "fill": "$text-2",
+                      "content": "#",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 34,
+                      "letterSpacing": -1
+                    },
+                    {
+                      "type": "text",
+                      "id": "s6eYtB",
+                      "name": "Heading",
+                      "fill": "$text",
+                      "content": "Field notes",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 34,
+                      "fontWeight": "700",
+                      "letterSpacing": -1
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "rKnlP",
+                      "name": "Caret",
+                      "fill": "$accent",
+                      "width": 2,
+                      "height": 34
                     }
-                  }
+                  ]
                 },
                 {
-                  "id": "eZK1y",
-                  "type": "ref",
-                  "ref": "eclpY",
-                  "name": "highlighter",
-                  "descendants": {
-                    "R9OZ1C": {
-                      "icon": "highlighter"
+                  "type": "text",
+                  "id": "MljmQ",
+                  "name": "Paragraph",
+                  "fill": "$text",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "Reading and editing share one page. The text keeps its width, size and position when you start typing, so the page you were reading is the page you edit.",
+                  "lineHeight": 1.72,
+                  "fontFamily": "$font-ui",
+                  "fontSize": 17,
+                  "fontWeight": "normal",
+                  "letterSpacing": -0.05
+                },
+                {
+                  "type": "frame",
+                  "id": "OYR1k",
+                  "name": "H2 line",
+                  "gap": 8,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "eQQRX",
+                      "name": "Marker",
+                      "fill": "$text-2",
+                      "content": "##",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 22
+                    },
+                    {
+                      "type": "text",
+                      "id": "WZ8wr",
+                      "name": "Heading",
+                      "fill": "$text",
+                      "content": "Why it matters",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 22,
+                      "fontWeight": "650",
+                      "letterSpacing": -0.4
                     }
-                  }
+                  ]
                 },
                 {
-                  "id": "pPoou",
-                  "type": "ref",
-                  "ref": "A7VZfd",
-                  "name": "pen",
-                  "descendants": {
-                    "NqMnI": {
-                      "icon": "pen"
-                    }
-                  }
-                },
-                {
-                  "id": "B1jvSA",
-                  "type": "ref",
-                  "ref": "eclpY",
-                  "name": "pencil",
-                  "descendants": {
-                    "R9OZ1C": {
-                      "icon": "pencil"
-                    }
-                  }
-                },
-                {
-                  "id": "C7P0bI",
-                  "type": "ref",
-                  "ref": "eclpY",
-                  "name": "eraser",
-                  "descendants": {
-                    "R9OZ1C": {
-                      "icon": "eraser"
-                    }
-                  }
-                },
-                {
-                  "type": "rectangle",
-                  "id": "iAoYE",
-                  "name": "Divider",
-                  "fill": "$line",
-                  "width": 1,
-                  "height": 24
-                },
-                {
-                  "id": "nYYup",
-                  "type": "ref",
-                  "ref": "eclpY",
-                  "name": "undo-2",
-                  "descendants": {
-                    "R9OZ1C": {
-                      "icon": "undo-2"
-                    }
-                  }
+                  "type": "text",
+                  "id": "S8PL7c",
+                  "name": "Paragraph",
+                  "fill": "$text",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "A split view moves the preview sideways. Here nothing moves; only the markup characters appear, in a quiet gray, so you can see what you are changing.",
+                  "lineHeight": 1.72,
+                  "fontFamily": "$font-ui",
+                  "fontSize": 17,
+                  "fontWeight": "normal",
+                  "letterSpacing": -0.05
                 }
               ]
             }
@@ -1285,13 +1813,30 @@
       "type": "color",
       "value": [
         {
-          "value": "#F6F5F2",
+          "value": "#FAF9F7",
           "theme": {
             "mode": "light"
           }
         },
         {
-          "value": "#121214",
+          "value": "#131315",
+          "theme": {
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "canvas": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#EFEDE9",
+          "theme": {
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#0D0D0F",
           "theme": {
             "mode": "dark"
           }
@@ -1315,17 +1860,17 @@
         }
       ]
     },
-    "surface-2": {
+    "fill": {
       "type": "color",
       "value": [
         {
-          "value": "#EEECE7",
+          "value": "#F0EEEA",
           "theme": {
             "mode": "light"
           }
         },
         {
-          "value": "#27272B",
+          "value": "#232327",
           "theme": {
             "mode": "dark"
           }
@@ -1336,13 +1881,13 @@
       "type": "color",
       "value": [
         {
-          "value": "#E3E0D9",
+          "value": "#E9E7E2",
           "theme": {
             "mode": "light"
           }
         },
         {
-          "value": "#2F2F34",
+          "value": "#27272C",
           "theme": {
             "mode": "dark"
           }
@@ -1353,13 +1898,13 @@
       "type": "color",
       "value": [
         {
-          "value": "#1B1B1D",
+          "value": "#1C1C1E",
           "theme": {
             "mode": "light"
           }
         },
         {
-          "value": "#F3F3F4",
+          "value": "#F2F2F3",
           "theme": {
             "mode": "dark"
           }
@@ -1370,13 +1915,13 @@
       "type": "color",
       "value": [
         {
-          "value": "#6A6A71",
+          "value": "#8A8A90",
           "theme": {
             "mode": "light"
           }
         },
         {
-          "value": "#A2A2AB",
+          "value": "#8E8E96",
           "theme": {
             "mode": "dark"
           }
@@ -1387,37 +1932,37 @@
       "type": "color",
       "value": [
         {
-          "value": "#4F5BD5",
+          "value": "#4457E0",
           "theme": {
             "mode": "light"
           }
         },
         {
-          "value": "#8C96F5",
+          "value": "#8E9BFF",
           "theme": {
             "mode": "dark"
           }
         }
       ]
     },
-    "accent-soft": {
+    "ink": {
       "type": "color",
       "value": [
         {
-          "value": "#E7E9FB",
+          "value": "#1C1C1E",
           "theme": {
             "mode": "light"
           }
         },
         {
-          "value": "#2B2E58",
+          "value": "#2E2E33",
           "theme": {
             "mode": "dark"
           }
         }
       ]
     },
-    "on-accent": {
+    "on-ink": {
       "type": "color",
       "value": [
         {
@@ -1427,7 +1972,41 @@
           }
         },
         {
-          "value": "#10112A",
+          "value": "#FFFFFF",
+          "theme": {
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "ink-2": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#A9A9B1",
+          "theme": {
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#A9A9B1",
+          "theme": {
+            "mode": "dark"
+          }
+        }
+      ]
+    },
+    "glass": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#FAF9F7E6",
+          "theme": {
+            "mode": "light"
+          }
+        },
+        {
+          "value": "#1C1C1FE6",
           "theme": {
             "mode": "dark"
           }
@@ -1438,7 +2017,7 @@
       "type": "color",
       "value": [
         {
-          "value": "#D2463F",
+          "value": "#E0524A",
           "theme": {
             "mode": "light"
           }
@@ -1451,51 +2030,17 @@
         }
       ]
     },
-    "pdf-soft": {
-      "type": "color",
-      "value": [
-        {
-          "value": "#FBE6E4",
-          "theme": {
-            "mode": "light"
-          }
-        },
-        {
-          "value": "#4A2624",
-          "theme": {
-            "mode": "dark"
-          }
-        }
-      ]
-    },
     "txt": {
       "type": "color",
       "value": [
         {
-          "value": "#4B7B6A",
+          "value": "#6F8F83",
           "theme": {
             "mode": "light"
           }
         },
         {
-          "value": "#7FC3AC",
-          "theme": {
-            "mode": "dark"
-          }
-        }
-      ]
-    },
-    "txt-soft": {
-      "type": "color",
-      "value": [
-        {
-          "value": "#E2EFEA",
-          "theme": {
-            "mode": "light"
-          }
-        },
-        {
-          "value": "#1F3A31",
+          "value": "#8FC2B0",
           "theme": {
             "mode": "dark"
           }
@@ -1505,43 +2050,7 @@
     "font-ui": {
       "type": "string",
       "value": "Inter"
-    },
-    "r-card": {
-      "type": "number",
-      "value": 16
-    },
-    "r-control": {
-      "type": "number",
-      "value": 12
-    },
-    "r-badge": {
-      "type": "number",
-      "value": 10
-    },
-    "s1": {
-      "type": "number",
-      "value": 4
-    },
-    "s2": {
-      "type": "number",
-      "value": 8
-    },
-    "s3": {
-      "type": "number",
-      "value": 12
-    },
-    "s4": {
-      "type": "number",
-      "value": 16
-    },
-    "s5": {
-      "type": "number",
-      "value": 20
-    },
-    "s6": {
-      "type": "number",
-      "value": 24
     }
   },
-  "fileToken": "6eabccd5-c0a6-4495-8636-e100e85ad0a7"
+  "fileToken": "2ca01b70-9f92-4e26-b5da-5ffc01e20205"
 }

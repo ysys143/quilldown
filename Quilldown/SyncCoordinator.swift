@@ -6,10 +6,15 @@ class SyncCoordinator: ObservableObject {
     enum Source { case none, editor, preview }
     var activeSource: Source = .none
 
+    /// Last source line at the top of each pane. Used to keep the same spot when Read and Edit swap in place.
+    var lastPreviewLine = 0
+    var lastEditorLine = 0
+
     weak var editorCoordinator: MarkdownEditorView.Coordinator?
     weak var previewCoordinator: MarkdownWebView.Coordinator?
 
     func editorScrolledToLine(_ line: Int) {
+        lastEditorLine = line
         guard activeSource != .preview else { return }
         activeSource = .editor
         previewCoordinator?.scrollToSourceLine(line)
@@ -19,6 +24,7 @@ class SyncCoordinator: ObservableObject {
     }
 
     func previewScrolledToLine(_ line: Int) {
+        lastPreviewLine = line
         guard activeSource != .editor else { return }
         activeSource = .preview
         editorCoordinator?.scrollToLineFromPreview(line)

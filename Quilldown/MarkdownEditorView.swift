@@ -4,6 +4,10 @@ import AppKit
 struct MarkdownEditorView: NSViewRepresentable {
     @Binding var text: String
     var syncCoordinator: SyncCoordinator?
+    /// Reading-page look: same type, measure and colors as the preview, so Read -> Edit keeps the page in place.
+    var pageStyle = false
+
+    static let pageColumnWidth: CGFloat = 720
 
     class Coordinator: NSObject, NSTextViewDelegate {
         var parent: MarkdownEditorView
@@ -12,6 +16,15 @@ struct MarkdownEditorView: NSViewRepresentable {
         weak var scrollView: NSScrollView?
         let highlighter = MarkdownHighlighter()
         var pendingExternalText: String?
+
+        /// Centers the text column at the preview's width. Runs on every resize.
+        @objc func updateInsets(_ notification: Notification? = nil) {
+            guard parent.pageStyle, let sv = scrollView, let tv = sv.documentView as? NSTextView else { return }
+            let side = max(24, (sv.contentSize.width - MarkdownEditorView.pageColumnWidth) / 2)
+            if abs(tv.textContainerInset.width - side) > 0.5 {
+                tv.textContainerInset = NSSize(width: side, height: 28)
+            }
+        }
 
         init(parent: MarkdownEditorView) {
             self.parent = parent
@@ -226,8 +239,17 @@ struct MarkdownEditorView: NSViewRepresentable {
         textView.isRichText = true
         textView.importsGraphics = false
         textView.allowsImageEditing = false
-        textView.font = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
-        textView.textColor = .labelColor
+        context.coordinator.highlighter.configure(pageStyle: pageStyle)
+        if pageStyle {
+            textView.font = NSFont.systemFont(ofSize: MarkdownHighlighter.pageBodySize)
+            textView.textColor = QD.textNS
+            textView.insertionPointColor = QD.accentNS
+            textView.backgroundColor = QD.bgNS
+            textView.drawsBackground = true
+        } else {
+            textView.font = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
+            textView.textColor = .labelColor
+        }
         textView.isAutomaticQuoteSubstitutionEnabled = false
         textView.isAutomaticDashSubstitutionEnabled = false
         textView.isAutomaticTextReplacementEnabled = false
@@ -266,6 +288,14 @@ struct MarkdownEditorView: NSViewRepresentable {
         scrollView.hasHorizontalScroller = false
         scrollView.documentView = textView
         scrollView.drawsBackground = true
+        if pageStyle {
+            scrollView.backgroundColor = QD.bgNS
+            scrollView.postsFrameChangedNotifications = true
+            NotificationCenter.default.addObserver(
+                context.coordinator, selector: #selector(Coordinator.updateInsets(_:)),
+                name: NSView.frameDidChangeNotification, object: scrollView)
+            DispatchQueue.main.async { context.coordinator.updateInsets() }
+        }
 
         context.coordinator.scrollView = scrollView
         syncCoordinator?.editorCoordinator = context.coordinator
