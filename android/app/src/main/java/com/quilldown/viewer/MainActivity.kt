@@ -110,8 +110,9 @@ class MainActivity : androidx.activity.ComponentActivity() {
         val settingsFab = findViewById<View>(R.id.fab_settings)
         settingsFab.setOnClickListener { showSettingsSheet() }
         findViewById<View>(R.id.fab_rotate).setOnClickListener { toggleOrientation() }
-        attachGearDrag(settingsFab)
-        toolbar.post { toolbar.findViewById<View>(R.id.action_settings)?.let { attachGearDrag(it) }; applyChrome() }
+        attachDrag(settingsFab, settingsFab, "g", true)
+        attachDrag(findViewById(R.id.fab_rotate), findViewById(R.id.fab_rotate), "r", false)
+        toolbar.post { toolbar.findViewById<View>(R.id.action_settings)?.let { attachDrag(it, settingsFab, "g", true) }; applyChrome() }
         slides.onFullscreenChanged = { applyChrome() }
         val markFab = findViewById<android.widget.ImageView>(R.id.fab_bookmark)
         markFab.setOnClickListener { pdf.toggleBookmark() }
@@ -205,6 +206,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
         rot.visibility = if (open && !buttonsHidden && !fs) View.VISIBLE else View.GONE
         mark.visibility = if (docKind == "pdf" && !buttonsHidden && !fs) View.VISIBLE else View.GONE
         gear.translationX = chrome.getFloat("gx", 0f); gear.translationY = chrome.getFloat("gy", 0f)
+        rot.translationX = chrome.getFloat("rx", 0f); rot.translationY = chrome.getFloat("ry", 0f)
         // the others stack above the settings button's home position, or drop to the corner when it is not there
         val gearHome = gear.visibility == View.VISIBLE && Math.abs(gear.translationX) < 4 * dp && Math.abs(gear.translationY) < 4 * dp
         val base = if (gearHome) 68 else 16
@@ -215,7 +217,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
         val stack = (if (gearHome) 1 else 0) + (if (rot.visibility == View.VISIBLE) 1 else 0)
         slides.setBottomInset(16 + 52 * stack)
         // The toolbar rebuilds its button views when items appear or disappear, so the drag handler is attached again each time.
-        toolbar.post { toolbar.findViewById<View>(R.id.action_settings)?.let { attachGearDrag(it) } }
+        toolbar.post { toolbar.findViewById<View>(R.id.action_settings)?.let { attachDrag(it, gear, "g", true) } }
     }
 
     /** Swaps landscape and portrait whatever the system auto-rotate setting is. */
@@ -224,28 +226,30 @@ class MainActivity : androidx.activity.ComponentActivity() {
         requestedOrientation = if (land) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
     }
 
-    /** Long-press the settings button (floating or in the top bar), then drag: drop it on the top bar to dock it, or anywhere else to float it there. */
+    /**
+     * Long-press a floating button, then drag it. [target] is the floating view that moves (for the settings button in the
+     * top bar it is the floating one, which appears under the finger). The position is saved under [key]x / [key]y.
+     * With [dockable], dropping on the top bar docks the button there instead of leaving it floating.
+     */
     @android.annotation.SuppressLint("ClickableViewAccessibility")
-    private fun attachGearDrag(v: View) {
+    private fun attachDrag(v: View, target: View, key: String, dockable: Boolean) {
         val handler = android.os.Handler(android.os.Looper.getMainLooper())
-        val fab = findViewById<View>(R.id.fab_settings)
         var dragging = false
         var downX = 0f; var downY = 0f
         val longPress = Runnable {
             dragging = true
             v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
-            fab.visibility = View.VISIBLE
+            target.visibility = View.VISIBLE
         }
         fun moveTo(rawX: Float, rawY: Float) {
-            val parent = fab.parent as View
+            val parent = target.parent as View
             val loc = IntArray(2); parent.getLocationOnScreen(loc)
-            val m = 16 * dp
-            val baseX = loc[0] + parent.width - m - fab.width / 2f
-            val baseY = loc[1] + parent.height - m - fab.height / 2f
-            fab.translationX = (rawX - baseX).coerceIn(-(parent.width - fab.width - 2 * m), 0f)
-            fab.translationY = (rawY - baseY).coerceIn(-(parent.height - fab.height - 2 * m), 0f)
+            // Where the view sits with no translation (its layout position), so the offset is right wherever the stack puts it.
+            val cx = loc[0] + target.left + target.width / 2f
+            val cy = loc[1] + target.top + target.height / 2f
+            target.translationX = (rawX - cx).coerceIn(-target.left.toFloat(), (parent.width - target.right).toFloat())
+            target.translationY = (rawY - cy).coerceIn(-target.top.toFloat(), (parent.height - target.bottom).toFloat())
         }
-        // The toolbar button would show its title as a tooltip on long press; the long press is ours.
         v.tooltipText = null
         if (v.id == R.id.action_settings) v.setOnLongClickListener { true }
         v.setOnTouchListener { _, e ->
@@ -263,11 +267,15 @@ class MainActivity : androidx.activity.ComponentActivity() {
                     handler.removeCallbacks(longPress)
                     if (dragging) {
                         dragging = false
-                        val tl = IntArray(2); toolbar.getLocationOnScreen(tl)
-                        val onBar = e.rawY < tl[1] + toolbar.height
-                        // Dropping outside the bar floats the button again, and that also shows the hidden buttons.
-                        chrome.edit().putBoolean("docked", onBar).putFloat("gx", fab.translationX).putFloat("gy", fab.translationY)
-                            .apply { if (!onBar) putBoolean("hidden", false) }.apply()
+                        val edit = chrome.edit().putFloat(key + "x", target.translationX).putFloat(key + "y", target.translationY)
+                        if (dockable) {
+                            val tl = IntArray(2); toolbar.getLocationOnScreen(tl)
+                            val onBar = e.rawY < tl[1] + toolbar.height
+                            edit.putBoolean("docked", onBar)
+                            // Dropping outside the bar floats the button again, and that also shows the hidden buttons.
+                            if (!onBar) edit.putBoolean("hidden", false)
+                        }
+                        edit.apply()
                         applyChrome()
                         true
                     } else false
@@ -327,6 +335,9 @@ class MainActivity : androidx.activity.ComponentActivity() {
             row("Rotate screen") { toggleOrientation() }
             row(getString(if (gearDocked) R.string.settings_float else R.string.settings_in_bar)) {
                 chrome.edit().putBoolean("docked", !gearDocked).putFloat("gx", 0f).putFloat("gy", 0f).apply(); applyChrome()
+            }
+            row("Reset button positions") {
+                chrome.edit().putFloat("gx", 0f).putFloat("gy", 0f).putFloat("rx", 0f).putFloat("ry", 0f).putBoolean("docked", false).apply(); applyChrome()
             }
             row(getString(if (buttonsHidden) R.string.show_buttons else R.string.hide_buttons)) {
                 chrome.edit().putBoolean("hidden", !buttonsHidden).apply(); applyChrome()
