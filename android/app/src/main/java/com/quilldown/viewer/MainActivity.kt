@@ -56,10 +56,9 @@ class MainActivity : androidx.activity.ComponentActivity() {
                 return Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
                     type = "*/*"
-                    putExtra(
-                        Intent.EXTRA_MIME_TYPES,
-                        arrayOf("text/markdown", "text/x-markdown", "text/plain", "application/pdf", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/vnd.ms-powerpoint", "application/x-hwp", "application/haansofthwp", "application/vnd.hancom.hwp", "application/hwp+zip", "application/hwp", "application/vnd.hancom.hwpx", "application/haansofthwpx", "application/x-hwpx", "*/*"),
-                    )
+                    // No EXTRA_MIME_TYPES on purpose: some pickers (Samsung My Files, Google Files) use that list as an allow-list and grey
+                    // out files whose MIME is not in it, and .hwpx is often reported as application/octet-stream or a vendor type.
+                    // Opening is decided by the file name and content, so every file is offered.
                     // Write access too, so a picked file can be renamed or deleted from the Recent list.
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
                     addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
