@@ -307,7 +307,7 @@ xcrun stapler staple Quilldown.dmg
 
 ## Changelog
 
-### Unreleased
+### v1.2.5
 
 - Open `.pptx` presentations with speaker notes: show/hide, text size, resizable panel, rotate button. Shared renderer for macOS and Android.
 
