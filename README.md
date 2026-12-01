@@ -321,7 +321,7 @@ xcrun stapler staple Quilldown.dmg
 
 ## Changelog
 
-### Unreleased
+### v1.2.9
 
 - Android: Rename and Delete in the Recent list no longer stop at "Android does not let Quilldown ..." for files the app has no write access to (files opened from another app, or picked before v1.2.8). Quilldown asks, you pick the same file once in the system picker, and the change is made (the picked file must have the same name and size). Files picked with Open File from now on need no extra step.
 
