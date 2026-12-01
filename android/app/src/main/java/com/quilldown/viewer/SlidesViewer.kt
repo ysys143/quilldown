@@ -53,7 +53,7 @@ class SlidesViewer(private val activity: Activity, val web: WebView) {
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 loaded = true
-                web.evaluateJavascript("document.documentElement.classList.toggle('dark', $dark);", null)
+                web.evaluateJavascript("document.documentElement.classList.toggle('dark', $dark); document.body.classList.add('native'); QDSlides.setBottomInset($pendingInset);", null)
                 pendingOpen?.let { web.evaluateJavascript(it, null); pendingOpen = null }
             }
         }
@@ -77,10 +77,18 @@ class SlidesViewer(private val activity: Activity, val web: WebView) {
 
     var fullscreen = false
         private set
+    var onFullscreenChanged: (() -> Unit)? = null
+
+    /** Keeps the page's own buttons above the native floating buttons. */
+    fun setBottomInset(dp: Int) {
+        if (loaded) web.evaluateJavascript("QDSlides.setBottomInset($dp);", null) else pendingInset = dp
+    }
+    private var pendingInset = 16
 
     /** Hides the toolbar and the system bars so the slide fills the screen; swipe from an edge to peek at the bars. */
     fun setFullscreen(on: Boolean) {
         fullscreen = on
+        onFullscreenChanged?.invoke()
         activity.findViewById<android.view.View>(R.id.toolbar).visibility = if (on) android.view.View.GONE else android.view.View.VISIBLE
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             val c = activity.window.insetsController

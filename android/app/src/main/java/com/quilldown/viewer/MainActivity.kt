@@ -100,8 +100,6 @@ class MainActivity : androidx.activity.ComponentActivity() {
 
         toolbar.title = getString(R.string.app_name)
         toolbar.inflateMenu(R.menu.main_menu)
-        toolbar.overflowIcon = getDrawable(R.drawable.ic_more)
-        toolbar.menu.findItem(R.id.action_follow_dark)?.isChecked = getSharedPreferences("app_theme", MODE_PRIVATE).getBoolean("follow_dark", false)
         plainStyle = PlainTextStyle(this)
         findViewById<android.widget.EditText>(R.id.filter_input).addTextChangedListener(object : android.text.TextWatcher {
             override fun afterTextChanged(e: android.text.Editable?) { renderEmptyState() }
@@ -110,12 +108,15 @@ class MainActivity : androidx.activity.ComponentActivity() {
         })
         toolbar.setOnMenuItemClickListener(::onMenu)
         val settingsFab = findViewById<View>(R.id.fab_settings)
-        settingsFab.setOnClickListener { showSettingsMenu(it) }
+        settingsFab.setOnClickListener { showSettingsSheet() }
+        findViewById<View>(R.id.fab_rotate).setOnClickListener { toggleOrientation() }
+        attachGearDrag(settingsFab)
+        toolbar.post { toolbar.findViewById<View>(R.id.action_settings)?.let { attachGearDrag(it) }; applyChrome() }
+        slides.onFullscreenChanged = { applyChrome() }
         val markFab = findViewById<android.widget.ImageView>(R.id.fab_bookmark)
         markFab.setOnClickListener { pdf.toggleBookmark() }
         markFab.setOnLongClickListener { pdf.showBookmarks(); true }
         pdf.onMark = { on -> markFab.setImageResource(if (on) R.drawable.ic_bookmark_fill else R.drawable.ic_bookmark) }
-        setPdfMenu(false)
         applyBars(null)
         findViewById<View>(R.id.open_button).setOnClickListener { pickFile.launch(Unit) }
 
@@ -160,12 +161,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
 
     private fun onMenu(item: android.view.MenuItem): Boolean {
         return when (item.itemId) {
-            R.id.action_open -> { pickFile.launch(Unit); true }
-            R.id.action_follow_dark -> {
-                val prefs = getSharedPreferences("app_theme", MODE_PRIVATE)
-                prefs.edit().putBoolean("follow_dark", !prefs.getBoolean("follow_dark", false)).apply()
-                recreate(); true
-            }
+            R.id.action_settings -> { showSettingsSheet(); true }
             R.id.action_search -> {
                 val f = findViewById<android.widget.EditText>(R.id.filter_input)
                 if (f.visibility == View.VISIBLE) { f.setText(""); f.visibility = View.GONE }
@@ -175,39 +171,174 @@ class MainActivity : androidx.activity.ComponentActivity() {
                 }
                 true
             }
-            R.id.action_save_pdf -> { pdf.saveNow(); true }
-            R.id.action_autosave_pdf -> { pdf.autoSave = !pdf.autoSave; item.isChecked = pdf.autoSave; true }
-            R.id.action_share_pdf -> { pdf.shareOriginal(); true }
-            R.id.action_share_marked -> { pdf.shareWithMarkup(); true }
-            R.id.action_text_settings -> {
-                plainStyle.showDialog(this) {
-                    if (pageLoaded) webView.evaluateJavascript("setPlainStyle(${plainStyle.json()});", null)
-                    applyBars(if (plainText) plainStyle.pageBackground() else null)
-                }
-                true
-            }
             else -> false
         }
     }
 
-    /** The same actions as the toolbar overflow menu, but under the thumb. */
-    private fun showSettingsMenu(anchor: View) {
-        val popup = android.widget.PopupMenu(this, anchor, android.view.Gravity.END)
-        popup.menuInflater.inflate(R.menu.main_menu, popup.menu)
-        for (i in 0 until popup.menu.size()) {
-            val m = popup.menu.getItem(i)
-            val src = toolbar.menu.findItem(m.itemId)
-            m.isVisible = src?.isVisible == true && m.itemId != R.id.action_search
-            m.isChecked = src?.isChecked == true
-        }
-        popup.setOnMenuItemClickListener { onMenu(it) }
-        popup.show()
+    // -----------------------------------------------------------------
+    // Floating buttons (settings, rotate, bookmark) and the settings sheet
+    // -----------------------------------------------------------------
+
+    private var docKind = "home"
+    private val chrome by lazy { getSharedPreferences("chrome", MODE_PRIVATE) }
+    private val dp by lazy { resources.displayMetrics.density }
+    private val buttonsHidden get() = chrome.getBoolean("hidden", false)
+    private val gearDocked get() = chrome.getBoolean("docked", false)
+
+    private fun setKind(kind: String) { docKind = kind; applyChrome() }
+
+    /**
+     * Where each button lives. Home: settings sits in the top bar. Documents: settings, rotate and (PDF) bookmark float at
+     * the lower right. "Hide floating buttons" moves settings into the top bar and removes the others; dragging the
+     * settings button into the top bar docks only the settings button. Slides in full screen show none of them.
+     */
+    private fun applyChrome() {
+        if (!::toolbar.isInitialized) return
+        val open = docKind != "home"
+        val fs = docKind == "slides" && slides.fullscreen
+        val inBar = docKind == "home" || buttonsHidden || gearDocked
+        toolbar.menu.findItem(R.id.action_settings)?.isVisible = inBar && !fs
+        val gear = findViewById<View>(R.id.fab_settings)
+        val rot = findViewById<View>(R.id.fab_rotate)
+        val mark = findViewById<View>(R.id.fab_bookmark)
+        gear.visibility = if (open && !inBar && !fs) View.VISIBLE else View.GONE
+        rot.visibility = if (open && !buttonsHidden && !fs) View.VISIBLE else View.GONE
+        mark.visibility = if (docKind == "pdf" && !buttonsHidden && !fs) View.VISIBLE else View.GONE
+        gear.translationX = chrome.getFloat("gx", 0f); gear.translationY = chrome.getFloat("gy", 0f)
+        // the others stack above the settings button's home position, or drop to the corner when it is not there
+        val gearHome = gear.visibility == View.VISIBLE && Math.abs(gear.translationX) < 4 * dp && Math.abs(gear.translationY) < 4 * dp
+        val base = if (gearHome) 68 else 16
+        (rot.layoutParams as android.widget.FrameLayout.LayoutParams).bottomMargin = (base * dp).toInt()
+        (mark.layoutParams as android.widget.FrameLayout.LayoutParams).bottomMargin = ((base + if (rot.visibility == View.VISIBLE) 52 else 0) * dp).toInt()
+        rot.requestLayout(); mark.requestLayout()
+        // the slides page keeps its own buttons clear of the native ones
+        val stack = (if (gearHome) 1 else 0) + (if (rot.visibility == View.VISIBLE) 1 else 0)
+        slides.setBottomInset(16 + 52 * stack)
+        // The toolbar rebuilds its button views when items appear or disappear, so the drag handler is attached again each time.
+        toolbar.post { toolbar.findViewById<View>(R.id.action_settings)?.let { attachGearDrag(it) } }
     }
 
-    /** Lower-right buttons exist only while a document is open: settings for every document, bookmark for PDFs. */
-    private fun updateFabs(documentOpen: Boolean, pdfOpen: Boolean = false) {
-        findViewById<View>(R.id.fab_settings).visibility = if (documentOpen) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.fab_bookmark).visibility = if (pdfOpen) View.VISIBLE else View.GONE
+    /** Swaps landscape and portrait whatever the system auto-rotate setting is. */
+    private fun toggleOrientation() {
+        val land = findViewById<View>(R.id.root).let { it.width > it.height }
+        requestedOrientation = if (land) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+    }
+
+    /** Long-press the settings button (floating or in the top bar), then drag: drop it on the top bar to dock it, or anywhere else to float it there. */
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private fun attachGearDrag(v: View) {
+        val handler = android.os.Handler(android.os.Looper.getMainLooper())
+        val fab = findViewById<View>(R.id.fab_settings)
+        var dragging = false
+        var downX = 0f; var downY = 0f
+        val longPress = Runnable {
+            dragging = true
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+            fab.visibility = View.VISIBLE
+        }
+        fun moveTo(rawX: Float, rawY: Float) {
+            val parent = fab.parent as View
+            val loc = IntArray(2); parent.getLocationOnScreen(loc)
+            val m = 16 * dp
+            val baseX = loc[0] + parent.width - m - fab.width / 2f
+            val baseY = loc[1] + parent.height - m - fab.height / 2f
+            fab.translationX = (rawX - baseX).coerceIn(-(parent.width - fab.width - 2 * m), 0f)
+            fab.translationY = (rawY - baseY).coerceIn(-(parent.height - fab.height - 2 * m), 0f)
+        }
+        // The toolbar button would show its title as a tooltip on long press; the long press is ours.
+        v.tooltipText = null
+        if (v.id == R.id.action_settings) v.setOnLongClickListener { true }
+        v.setOnTouchListener { _, e ->
+            when (e.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    downX = e.rawX; downY = e.rawY; dragging = false
+                    handler.postDelayed(longPress, android.view.ViewConfiguration.getLongPressTimeout().toLong())
+                    false
+                }
+                android.view.MotionEvent.ACTION_MOVE -> {
+                    if (!dragging && Math.hypot((e.rawX - downX).toDouble(), (e.rawY - downY).toDouble()) > 12 * dp) handler.removeCallbacks(longPress)
+                    if (dragging) { moveTo(e.rawX, e.rawY); true } else false
+                }
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                    handler.removeCallbacks(longPress)
+                    if (dragging) {
+                        dragging = false
+                        val tl = IntArray(2); toolbar.getLocationOnScreen(tl)
+                        val onBar = e.rawY < tl[1] + toolbar.height
+                        // Dropping outside the bar floats the button again, and that also shows the hidden buttons.
+                        chrome.edit().putBoolean("docked", onBar).putFloat("gx", fab.translationX).putFloat("gy", fab.translationY)
+                            .apply { if (!onBar) putBoolean("hidden", false) }.apply()
+                        applyChrome()
+                        true
+                    } else false
+                }
+                else -> false
+            }
+        }
+    }
+
+    /** One sheet with only settings. What it lists depends on the open document. */
+    private fun showSettingsSheet() {
+        val dlg = android.app.Dialog(this, R.style.QDDialog)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_sheet)
+            setPadding(0, (8 * dp).toInt(), 0, (12 * dp).toInt())
+        }
+        fun row(title: String, checked: Boolean? = null, action: () -> Unit) {
+            val r = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding((22 * dp).toInt(), 0, (22 * dp).toInt(), 0)
+                minimumHeight = (50 * dp).toInt()
+                setBackgroundResource(android.R.drawable.list_selector_background)
+                setOnClickListener { dlg.dismiss(); action() }
+            }
+            r.addView(TextView(this).apply { text = title; textSize = 15f; setTextColor(getColor(R.color.qd_text)) }, LinearLayout.LayoutParams(0, -2, 1f))
+            if (checked != null) r.addView(TextView(this).apply {
+                text = if (checked) "On" else "Off"; textSize = 13f
+                setTextColor(getColor(if (checked) R.color.qd_accent else R.color.qd_text2))
+            })
+            root.addView(r)
+        }
+        fun group(title: String) = root.addView(TextView(this).apply {
+            text = title; textSize = 11f; letterSpacing = 0.08f; setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(getColor(R.color.qd_text2)); setPadding((22 * dp).toInt(), (12 * dp).toInt(), (22 * dp).toInt(), (4 * dp).toInt())
+        })
+        val follow = getSharedPreferences("app_theme", MODE_PRIVATE)
+        group("APPEARANCE")
+        row("Match system dark mode", follow.getBoolean("follow_dark", false)) {
+            follow.edit().putBoolean("follow_dark", !follow.getBoolean("follow_dark", false)).apply(); recreate()
+        }
+        if (docKind == "text") row("Text file settings") {
+            plainStyle.showDialog(this) {
+                if (pageLoaded) webView.evaluateJavascript("setPlainStyle(${plainStyle.json()});", null)
+                applyBars(if (plainText) plainStyle.pageBackground() else null)
+            }
+        }
+        if (docKind == "pdf") {
+            group("PDF")
+            row("Auto-save copy (-qd)", pdf.autoSave) { pdf.autoSave = !pdf.autoSave }
+            row("Save copy with markup now") { pdf.saveNow() }
+            row("Share PDF") { pdf.shareOriginal() }
+            row("Share with markup") { pdf.shareWithMarkup() }
+        }
+        if (docKind != "home") {
+            group("BUTTONS")
+            row("Rotate screen") { toggleOrientation() }
+            row(getString(if (gearDocked) R.string.settings_float else R.string.settings_in_bar)) {
+                chrome.edit().putBoolean("docked", !gearDocked).putFloat("gx", 0f).putFloat("gy", 0f).apply(); applyChrome()
+            }
+            row(getString(if (buttonsHidden) R.string.show_buttons else R.string.hide_buttons)) {
+                chrome.edit().putBoolean("hidden", !buttonsHidden).apply(); applyChrome()
+            }
+        }
+        dlg.setContentView(root)
+        dlg.window?.apply {
+            setBackgroundDrawableResource(android.R.color.transparent)
+            setGravity(android.view.Gravity.BOTTOM)
+            setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
+        dlg.show()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -299,10 +430,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
         }
         if (slides.fullscreen) slides.exitFullscreen()
         slidesWeb.visibility = View.GONE
-        slides.release()
         pdfWeb.visibility = View.GONE
         toolbar.subtitle = null
-        setPdfMenu(false)
         val text = runCatching {
             contentResolver.openInputStream(src)?.bufferedReader()?.use { it.readText() }
         }.getOrNull()
@@ -318,7 +447,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
         if (!fromCopy && text.length <= RecentFilesStore.MAX_COPY_BYTES) runCatching { cached.writeText(text) }
         toolbar.title = qName
         applyBars(if (plainText) plainStyle.pageBackground() else null)
-        updateFabs(true)
+        setKind("text")
 
         emptyState.visibility = View.GONE
         toolbar.menu.findItem(R.id.action_search)?.isVisible = false
@@ -345,12 +474,11 @@ class MainActivity : androidx.activity.ComponentActivity() {
             if (src == uri) pdf.copyOpenTo(recent.cacheFile(uri))
             toolbar.title = name
             applyBars(null)
-            updateFabs(true, true)
+            setKind("pdf")
             emptyState.visibility = View.GONE
         toolbar.menu.findItem(R.id.action_search)?.isVisible = false
             webView.visibility = View.GONE
             pdfWeb.visibility = View.VISIBLE
-            setPdfMenu(true)
         }
     }
 
@@ -366,24 +494,15 @@ class MainActivity : androidx.activity.ComponentActivity() {
             toolbar.title = name
             toolbar.subtitle = null
             applyBars(null)
-            updateFabs(false)
+            setKind("slides")
             emptyState.visibility = View.GONE
             toolbar.menu.findItem(R.id.action_search)?.isVisible = false
             webView.visibility = View.GONE
             pdfWeb.visibility = View.GONE
             slidesWeb.visibility = View.VISIBLE
-            setPdfMenu(false)
-            toolbar.menu.findItem(R.id.action_text_settings)?.isVisible = false
         }
     }
 
-    private fun setPdfMenu(on: Boolean) {
-        toolbar.menu.findItem(R.id.action_save_pdf)?.isVisible = on
-        toolbar.menu.findItem(R.id.action_autosave_pdf)?.apply { isVisible = on; isChecked = pdf.autoSave }
-        toolbar.menu.findItem(R.id.action_share_pdf)?.isVisible = on
-        toolbar.menu.findItem(R.id.action_share_marked)?.isVisible = on
-        toolbar.menu.findItem(R.id.action_text_settings)?.isVisible = !on
-    }
 
     private fun queryNameAndSize(uri: Uri): Pair<String, Long> {
         val cols = arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
@@ -430,7 +549,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
     private fun renderEmptyState() {
         toolbar.menu.findItem(R.id.action_search)?.isVisible = true
         applyBars(null)
-        updateFabs(false)
+        setKind("home")
         slidesWeb.visibility = View.GONE
         slides.release()
         val q = findViewById<android.widget.EditText>(R.id.filter_input).text.toString().trim().lowercase()

@@ -14,4 +14,9 @@
     <string name="follow_dark">Match system dark mode</string>
     <string name="bookmark_page">Bookmark this page</string>
     <string name="settings">Settings</string>
+    <string name="rotate_screen">Rotate screen</string>
+    <string name="hide_buttons">Hide floating buttons</string>
+    <string name="show_buttons">Show floating buttons</string>
+    <string name="settings_in_bar">Put the settings button in the top bar</string>
+    <string name="settings_float">Float the settings button</string>
 </resources>

@@ -510,5 +510,6 @@ const QDSlides = (() => {
   window.addEventListener('resize', layout);
   if (window.__qdMac && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('dark');
   layout();
-  return { open, openB64, show, setNotes, setFullscreen, relayout: layout, count: () => slides.length };
+    function setBottomInset(px) { $('fabs').style.bottom = (+px || 16) + 'px'; }
+  return { open, openB64, show, setNotes, setFullscreen, setBottomInset, relayout: layout, count: () => slides.length };
 })();

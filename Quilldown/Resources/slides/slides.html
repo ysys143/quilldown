@@ -53,6 +53,9 @@
   body.full #slideBox{box-shadow:none;border-radius:0}
   body.full #fabs{opacity:.55}
   body.full .nav{background:rgba(255,255,255,.22)}
+  /* Android: rotate lives in the app's own floating buttons; it only appears here in full screen, where those are hidden. */
+  body.native #bRotate{display:none}
+  body.native.full #bRotate{display:flex}
   #msg{position:absolute;z-index:7;left:0;right:0;top:40%;text-align:center;color:var(--text2)}
 </style></head>
 <body>
