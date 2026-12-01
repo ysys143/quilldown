@@ -1,11 +1,18 @@
 # Quilldown
 
-<img src="assets/icon.png" width="128" height="128">
+<img src="assets/icon.png" width="96" height="96">
 
-A lightweight, native macOS markdown viewer and editor built with SwiftUI and WebKit. Write, preview, and export markdown with support for math equations, diagrams, and syntax highlighting—all without external dependencies.
+<img src="assets/hero.png" alt="Quilldown on Mac and Android: Markdown editing, Recent list, PDF markup and slides with notes">
+
+A lightweight, native macOS viewer and editor for Markdown, plain text, PDF and PowerPoint (`.pptx`), built with SwiftUI and WebKit, with a matching Android app. Write, preview, annotate and present—all locally, with no network and no external dependencies.
 
 ## Features
 
+- **Read and Edit in place**: The Read | Edit switch swaps the page where it is. The editor uses the reading page's column, type and colors, and keeps your scroll position, so the page you were reading is the page you edit. Split view (Cmd+2) is still there.
+- **PDF viewer and markup**: Find, go to page, bookmarks, share, plus highlighter, pen, pencil and eraser with undo. Markup is saved into a `<name>-qd.pdf` copy next to the original; the original is never changed. Auto-save is optional.
+- **Slides (`.pptx`)**: Opens PowerPoint decks with speaker notes. Show or hide the notes, change their text size, and drag the divider to resize the panel. Old `.ppt` files are not supported.
+- **Text files (`.txt`)**: Shown like a Markdown paragraph, with a settings dialog for font, size, line spacing and background; the window bar follows the chosen background.
+- **One design**: A cream light theme by default (system dark mode is opt-in), the same tokens on macOS, Android and in the reader. The design file is `design/quilldown.pen`.
 - **Multiple View Modes**: Editor-only, preview-only, or split view with synchronized scrolling
 - **Editor Syntax Highlighting**: Live Sublime-style coloring for headings, bold, italic, inline code, fenced code blocks, links, blockquotes, list markers, and math
 - **QuickLook Preview**: Press Space on any `.md` file in Finder for an instant, fully rendered preview (no need to launch the app)
@@ -19,6 +26,18 @@ A lightweight, native macOS markdown viewer and editor built with SwiftUI and We
 - **Dark Mode**: Full support for macOS dark mode with automatic detection
 - **Zoom**: Adjustable zoom from 50% to 300%
 - **No External Dependencies**: All rendering libraries are bundled—no internet connection or package manager required
+
+## Screenshots
+
+| Mac: edit in place | Mac: PDF | Mac: slides with notes |
+|---|---|---|
+| <img src="assets/screens/mac-editor.png" width="260"> | <img src="assets/screens/mac-pdf.png" width="260"> | <img src="assets/screens/mac-slides.png" width="260"> |
+
+| Android: Recent (design mock-up) | Android: PDF markup | Android: slides with notes |
+|---|---|---|
+| <img src="assets/screens/android-recent.png" width="200"> | <img src="assets/screens/android-pdf.png" width="200"> | <img src="assets/screens/android-slides.png" width="200"> |
+
+The Mac PDF image is an off-screen render of the window chrome without a document page. The Android Recent image is the design mock-up (`design/`); the other images are real renders of the app.
 
 ## System Requirements
 
@@ -77,7 +96,7 @@ codex -a never "build and copy to application folder"
 
 ### Opening Files
 
-Open Quilldown and create a new markdown file, or drag and drop any .md, .markdown, .mdown, or .mkd file onto the app.
+Open Quilldown and create a new markdown file, or drag and drop any supported file (see [Supported File Types](#supported-file-types)) onto the app.
 
 ### View Modes
 
@@ -88,6 +107,16 @@ Switch between three view modes using the toolbar buttons or keyboard shortcuts:
 | Editor | Cmd+1 | Edit markdown source with syntax highlighting |
 | Preview | Cmd+3 | View rendered markdown |
 | Split | Cmd+2 | Edit and preview side-by-side with synchronized scrolling |
+
+### PDF
+
+- Toolbar: page number, find (Cmd+F), save a copy (Cmd+S), share. Bookmark (Cmd+D) and settings are the round buttons in the lower right; the tool dock at the bottom holds select, highlighter, pen, pencil and eraser.
+- **Saving never touches the original.** Cmd+S writes `<name>-qd.pdf` beside it. Markup made by Quilldown is tagged with the author "Quilldown", so it stays editable and erasable when you open the copy again.
+- Settings (gear): auto-save the copy a few seconds after the last change, save now, share.
+
+### Slides
+
+Open a `.pptx` file. Use the arrow buttons, swipe or the arrow keys to move between slides. Lower right: the notes button (or `N`) shows or hides the speaker notes, and the rotate button moves the notes beside or below the slide. `A-` / `A+` change the notes text size, and the handle above (or beside) the panel resizes it. Charts, SmartArt, animations and embedded media are not drawn; layout is close to, not identical with, PowerPoint.
 
 ### Keyboard Shortcuts
 
@@ -103,6 +132,8 @@ Switch between three view modes using the toolbar buttons or keyboard shortcuts:
 | Actual size | Cmd+0 |
 | Reload document | Cmd+R |
 | Export as PDF | Cmd+Shift+E |
+| PDF: save copy / bookmark | Cmd+S / Cmd+D |
+| Slides: next / previous / notes | Right / Left / N |
 
 ### Writing Markdown
 
@@ -156,6 +187,9 @@ The exported PDF includes all rendered math, diagrams, and formatted code.
 - `.markdown` - Markdown variant
 - `.mdown` - Markdown variant
 - `.mkd` - Markdown variant
+- `.txt` - Plain text (shown as paragraphs; settings dialog)
+- `.pdf` - PDF (view, search, bookmarks, markup, share)
+- `.pptx` - PowerPoint presentation (view with notes). `.ppt` is not supported.
 
 ## Technology Stack
 
@@ -166,6 +200,9 @@ The exported PDF includes all rendered math, diagrams, and formatted code.
 - **Math Rendering**: KaTeX
 - **Syntax Highlighting**: Prism.js
 - **Diagrams**: Mermaid
+- **PDF**: PDFKit (macOS), pdf.js and pdf-lib (Android)
+- **Slides**: a shared renderer (`Quilldown/Resources/slides`) built on JSZip
+- **Icons**: Lucide (ISC)
 
 ## Performance
 
@@ -238,9 +275,14 @@ A Windows version (`Quilldown.exe`) is included in the repository root and avail
 Quilldown/               # macOS native app (SwiftUI + WebKit)
 ├── *.swift              # Core application files
 ├── Resources/           # Shared web assets (HTML, CSS, JavaScript)
+│   └── slides/          # .pptx renderer shared with Android
+├── DesignTokens.swift   # Colors and shared controls (design/quilldown.pen)
+├── PDFViewerDocument.swift, SlidesDocument.swift
 ├── Assets.xcassets/     # App icons and images
 └── Info.plist           # App metadata
 Quilldown.exe            # Windows version
+android/                 # Android app (Kotlin + WebView), see android/README.md
+design/                  # quilldown.pen design system and screen mock-ups
 ```
 
 ### Regression Tests
@@ -264,6 +306,25 @@ xcrun stapler staple Quilldown.dmg
 ```
 
 ## Changelog
+
+### Unreleased
+
+- Open `.pptx` presentations with speaker notes: show/hide, text size, resizable panel, rotate button. Shared renderer for macOS and Android.
+
+### v1.2.4
+
+- macOS: Save writes a `-qd` copy and never changes the original; new eraser removes markup, including markup in saved copies; optional auto-save; bookmark and settings buttons in the lower right.
+- Android: markup in a `-qd` copy is restored as editable strokes; bookmark and settings buttons in the lower right; filter for the recent list; bars follow the text theme.
+- Cream (light) is the default look; system dark mode is opt-in.
+
+### v1.2.3
+
+- New design: compact Recent list, glass page capsules and a dark tool dock for PDFs, shared design tokens. macOS Read | Edit swap in place.
+- Android: PDF markup saved into a `-qd` copy with background auto-save; recent files open from a private copy; PDFs detected by header.
+
+### v1.2.0 – v1.2.2
+
+- PDF viewing (macOS PDFKit, Android pdf.js) with find, go to page, bookmarks, share and markup; `.txt` files shown like Markdown with a settings dialog.
 
 ### v1.1.2 — 2026-04-16
 

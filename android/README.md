@@ -1,9 +1,9 @@
 # Quilldown for Android
 
-Lightweight Markdown viewer. Reuses the exact `render.html` + markdown-it / KaTeX / Prism bundle from the macOS app, wrapped in a thin Kotlin `WebView` shell.
+Lightweight viewer for Markdown, text, PDF and PowerPoint (`.pptx`). Reuses the exact `render.html` + markdown-it / KaTeX / Prism bundle from the macOS app, wrapped in a thin Kotlin `WebView` shell.
 
 - No ads, no tracking, no network. All rendering is local.
-- Viewer only — no editor. Tap a `.md` file from any file manager and it renders here.
+- Tap a `.md`, `.txt`, `.pdf` or `.pptx` file from any file manager and it opens here. Markdown is viewer-only (the editor is on macOS).
 - Single source of truth for rendering: Gradle merges `../Quilldown/Resources/` into the APK's assets so the Android build is always in lock-step with the desktop build.
 
 ## Download
@@ -63,9 +63,19 @@ Features that carry over from the macOS build:
 - Code syntax highlighting: Prism.js with 18 languages — lazy-loaded per language
 - Mermaid diagrams: lazy-loaded when a `mermaid` fenced block is present
 
+Added on Android:
+
+- **PDF** (pdf.js, bundled): find, go to page, bookmarks, highlighter / pen / pencil / eraser with undo, share. Markup is kept in the app while you draw and written to `Download/Quilldown/<name>-qd.pdf` when you press Save (or automatically a few seconds after the last change, if you turn on "Auto-save copy"). The original file is never changed. Opening a `-qd` copy turns its Quilldown markup back into editable strokes. Single-finger touch draws when a drawing tool is selected; use the Hand tool or two fingers to scroll and zoom.
+- **Slides** (`.pptx`): speaker notes with show/hide, text size and a resizable panel; the rotate button switches landscape and portrait. Old `.ppt` is not supported.
+- **Text files**: a settings dialog for font, size, line spacing and background; the system bars follow the page color.
+- **Recent list**: grouped by day, with a filter (search icon). If the original file can no longer be read, the entry opens from a private copy.
+- **Look**: a cream light theme by default; "Match system dark mode" is in the settings menu. Bookmark and settings buttons sit in the lower right.
+
+<img src="../assets/screens/android-pdf.png" width="200"> <img src="../assets/screens/android-slides.png" width="200">
+
 Not ported (yet):
 
-- Editor (viewer only)
+- Markdown editor
 - TOC sidebar
-- PDF export
+- Markdown PDF export
 - File watching
