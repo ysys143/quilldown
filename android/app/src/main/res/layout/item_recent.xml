@@ -8,7 +8,7 @@
     android:focusable="true"
     android:orientation="horizontal"
     android:paddingHorizontal="22dp"
-    android:paddingVertical="14dp">
+    android:paddingVertical="3.5dp">
 
     <ImageView
         android:id="@+id/item_icon"

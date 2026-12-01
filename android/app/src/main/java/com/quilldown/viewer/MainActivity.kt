@@ -312,7 +312,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
             row.findViewById<TextView>(R.id.item_meta).text =
                 listOf(kind.first, if (entry.size > 0) humanSize(entry.size) else null, whenText(entry.openedAt)).filterNotNull().joinToString("  ·  ")
             // Every row reserves two description lines, so all rows have the same height and spacing.
-            row.findViewById<TextView>(R.id.item_preview).text = if (entry.preview == "PDF") "" else entry.preview
+            row.findViewById<TextView>(R.id.item_preview).text = entry.preview.takeIf { it.isNotBlank() && it != "PDF" } ?: if (kind.first == "PDF") "PDF document" else "No preview"
             row.setOnClickListener { openUri(entry.uri, persistGrant = false) }
             recentList.addView(row)
         }

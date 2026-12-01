@@ -142,7 +142,7 @@
               "width": "fill_container",
               "gap": 16,
               "padding": [
-                14,
+                3.5,
                 22
               ],
               "children": [
@@ -220,7 +220,7 @@
               "width": "fill_container",
               "gap": 16,
               "padding": [
-                14,
+                3.5,
                 22
               ],
               "children": [
@@ -298,7 +298,7 @@
               "width": "fill_container",
               "gap": 16,
               "padding": [
-                14,
+                3.5,
                 22
               ],
               "children": [
@@ -376,7 +376,7 @@
               "width": "fill_container",
               "gap": 16,
               "padding": [
-                14,
+                3.5,
                 22
               ],
               "children": [
