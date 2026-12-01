@@ -4,6 +4,8 @@ const QDPdf = (() => {
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdfjs/pdf.worker.min.js';
   const $ = id => document.getElementById(id);
   const scroller = $('scroller'), docEl = $('doc'), bars = $('bars');
+  // Page heights change after layout (see setSize), and the scroll position is corrected here, not by the browser.
+  scroller.style.overflowAnchor = 'none';
   const bridge = window.QD || { loadState: () => '', saveState() {}, pageChanged() {}, exportPage() {}, exportDone() {}, toast() {}, markState() {}, saveBegin() {}, saveChunk() {}, saveEnd() {} };
   // Device pixel ratio for page bitmaps. (Measured: pdf.js render time does not depend on the bitmap size, so a lower
   // ratio would only save memory, and text was visibly softer at 2 on a 2.6x screen.)
@@ -35,7 +37,7 @@ const QDPdf = (() => {
   const ALPHA = { pen: 1, pencil: 0.7, hl: 0.4 };
 
   function layout() {}
-  window.addEventListener('resize', () => { layout(); schedule(); });
+  window.addEventListener('resize', () => { layout(); restore(); unbad(); schedule(); });
 
   function msg(t) { $('msg').textContent = t || ''; }
 
@@ -46,6 +48,7 @@ const QDPdf = (() => {
   async function open(opts) {
     writePos();
     const g = ++gen;
+    restorePos = null; fix = null;
     if (perf) window.__perf = { t0: opts.t0 || 0, js: Date.now(), first: 0, done: 0, sizes: 0 };
     if (pdf) { const old = pdf; pdf = null; old.destroy().catch(() => {}); }
     cancelRender();
@@ -53,7 +56,7 @@ const QDPdf = (() => {
     state = { bookmarks: [], ann: {} };
     try { const s = JSON.parse(bridge.loadState(key) || '{}'); state = { bookmarks: s.bookmarks || [], ann: s.ann || {} }; } catch (e) {}
     undo = []; updateUndo();
-    docEl.replaceChildren(); pages = []; cur = 0; zoom = 1; docEl.style.width = '100%'; textCache = {};
+    docEl.replaceChildren(); pages = []; cur = 0; scroller.scrollTop = 0; zoom = 1; docEl.style.width = '100%'; textCache = {};
     matches = []; matchIdx = -1; $('cnt').textContent = '';
     msg('Loading...');
     layout();
@@ -101,11 +104,12 @@ const QDPdf = (() => {
     // Pages that carry imported markup need their real size to place it.
     const ik = Object.keys(imported).filter(k => pages[+k]);
     if (ik.length) {
-      await Promise.all(ik.map(k => ensurePage(+k)));
+      await Promise.all(ik.map(k => ensurePage(+k).catch(() => {})));
       if (g !== gen) return false;
       state.ann = {};
       for (const k of ik) {
         const pg = pages[+k];
+        if (!pg.p) continue;
         state.ann[k] = imported[k].map(s => {
           const p = [];
           for (let j = 0; j < s.p.length; j += 2) {
@@ -121,15 +125,10 @@ const QDPdf = (() => {
     // Back to where this document was left.
     let pos = parseFloat(bridge.loadState(key + '.pos'));
     if (!(pos >= 0 && pos < n)) pos = 0;
-    const at = Math.floor(pos);
-    if (at > 0) {
-      await ensurePage(at);
-      if (g !== gen) return false;
-      scroller.scrollTop = pages[at].div.offsetTop + (pos - at) * pages[at].div.offsetHeight;
-    } else scroller.scrollTop = 0;
-    lastY = scroller.scrollTop;
-    cur = pageAt(scroller.scrollTop + scroller.clientHeight * 0.35);
-    $('pn').value = String(cur + 1);
+    if (pos >= 1) { try { await ensurePage(Math.floor(pos)); } catch (e) {} }
+    if (g !== gen) return false;
+    restorePos = pos;
+    restore();
     fast = false;
     schedule();
     attachDrawing(); updateSaveBtn();
@@ -155,24 +154,37 @@ const QDPdf = (() => {
       if (d !== pdf) return pg;
       pg.p = p; setSize(pg, p.getViewport({ scale: 1 }));
       return pg;
-    }));
+    }, e => { pg.pp = null; throw e; }));
   }
 
   function setSize(pg, vp) {
     pg.vp = vp;
     const r = vp.height / vp.width;
     if (Math.abs(r - pg.r) < 1e-4) return;
-    // A page above the view that changes height would move what is on screen: move the scroll position with it.
-    const top = scroller.scrollTop, old = pg.div.offsetHeight, above = pg.div.offsetTop + old <= top + 1;
+    // A page above the one at the top of the view that changes height would move what is on screen. The top page is
+    // kept where it is, with one scroll correction per frame (scrollTop is rounded, and per-page corrections add up).
+    if (!fix) {
+      const ai = pageAt(scroller.scrollTop);
+      if (pg.i < ai) { fix = { el: pages[ai].div, before: pages[ai].div.getBoundingClientRect().top }; requestAnimationFrame(applyFix); }
+    }
     pg.r = r; pg.div.style.paddingTop = (r * 100) + '%';
-    if (above) scroller.scrollTop = top + pg.div.offsetHeight - old;
+  }
+
+  let fix = null;
+  function applyFix() {
+    const f = fix; fix = null;
+    if (!f || !f.el.isConnected) return;
+    scroller.scrollTop += f.el.getBoundingClientRect().top - f.before;
+    lastY = scroller.scrollTop;
   }
 
   // Real sizes of the remaining pages, one at a time after the first view is up.
   async function fillSizes(g) {
     for (let i = 0; i < pages.length; i++) {
       if (g !== gen) return;
-      if (!pages[i].p) { try { await ensurePage(i); } catch (e) { return; } }
+      while (fast && g === gen) await new Promise(r => setTimeout(r, SETTLE_MS));
+      if (g !== gen) return;
+      if (!pages[i].p) { try { await ensurePage(i); } catch (e) {} }
     }
     if (perf && g === gen) window.__perf.sizes = Date.now();
   }
@@ -233,14 +245,21 @@ const QDPdf = (() => {
   let renderMs = 40;
   function lead() { return Math.min(500, Math.max(60, renderMs * 4)); }
 
-  function schedule() { if (!busy) pump(); }
+  // A new document starts its own loop: one left waiting on a destroyed document (pdf.js does not settle requests
+  // that were pending when a document is destroyed) must not hold up the new one.
+  let busyGen = -1;
+  function schedule() { if (!busy || busyGen !== gen) pump(); }
 
   async function pump() {
-    busy = true;
+    const g = gen;
+    busy = true; busyGen = g;
     try {
-      for (let pg; (pg = nextJob());) await renderPage(pg);
-    } finally { busy = false; }
+      for (let pg; g === gen && (pg = nextJob());) await renderPage(pg);
+    } finally { if (busyGen === g) busy = false; }
   }
+
+  // Pages that failed get another chance when the size changes (a failure can be a passing lack of memory).
+  function unbad() { for (const pg of pages) pg.bad = false; }
 
   async function renderPage(pg) {
     const cw = cssWidth(), g = gen;
@@ -319,13 +338,33 @@ const QDPdf = (() => {
     });
   });
 
+  // Scrolls to the saved position. The view can still be unmeasured (the page was loaded while hidden): then this
+  // waits for the first resize, since every page height is 0 until the width is known.
+  let restorePos = null;
+  function restore() {
+    if (restorePos === null || !cssWidth() || !scroller.clientHeight) return;
+    const at = Math.floor(restorePos);
+    scroller.scrollTop = restorePos ? pages[at].div.offsetTop + (restorePos - at) * span(at) : 0;
+    restorePos = null;
+    lastY = scroller.scrollTop;
+    cur = pageAt(scroller.scrollTop + scroller.clientHeight * 0.35);
+    $('pn').value = String(cur + 1);
+    bridge.pageChanged(cur + 1, pages.length); updateMark();
+  }
+
   // Remembers the page in view (with the fraction scrolled into it) so the document reopens there.
   function writePos() {
     clearTimeout(posTimer);
-    if (!key || !pages.length) return;
-    const top = scroller.scrollTop, i = pageAt(top), d = pages[i].div;
-    const f = Math.min(0.99, Math.max(0, (top - d.offsetTop) / (d.offsetHeight || 1)));
-    bridge.saveState(key + '.pos', (i + f).toFixed(3));
+    if (!key || !pages.length || restorePos !== null || !pages[0].div.offsetHeight) return;
+    const top = scroller.scrollTop, i = pageAt(top);
+    const f = Math.min(0.999, Math.max(0, (top - pages[i].div.offsetTop) / span(i)));
+    bridge.saveState(key + '.pos', (i + f).toFixed(4));
+  }
+
+  // Height of page i including the gap below it.
+  function span(i) {
+    const d = pages[i].div;
+    return (i + 1 < pages.length ? pages[i + 1].div.offsetTop - d.offsetTop : d.offsetHeight) || 1;
   }
 
   let pinch = null;
@@ -351,7 +390,7 @@ const QDPdf = (() => {
     scroller.scrollTop = fy * docEl.scrollHeight - cy;
   }, { passive: false });
   scroller.addEventListener('touchend', e => {
-    if (pinch && e.touches.length < 2) { pinch = null; clearTimeout(zoomTimer); zoomTimer = setTimeout(schedule, 200); }
+    if (pinch && e.touches.length < 2) { pinch = null; clearTimeout(zoomTimer); zoomTimer = setTimeout(() => { unbad(); schedule(); }, 200); }
   }, { passive: true });
 
   // ---------------------------------------------------------------- markup
