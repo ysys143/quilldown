@@ -74,7 +74,7 @@
               "fill": "$text-2",
               "content": "Quilldown",
               "fontFamily": "$font-ui",
-              "fontSize": 15,
+              "fontSize": 13,
               "fontWeight": "600",
               "letterSpacing": -0.1
             },
@@ -109,10 +109,10 @@
           "width": "fill_container",
           "layout": "vertical",
           "padding": [
-            4,
-            22,
-            10,
-            22
+            0,
+            20,
+            6,
+            20
           ],
           "children": [
             {
@@ -122,9 +122,9 @@
               "fill": "$text",
               "content": "Recent",
               "fontFamily": "$font-ui",
-              "fontSize": 36,
+              "fontSize": 28,
               "fontWeight": "700",
-              "letterSpacing": -1
+              "letterSpacing": -0.8
             }
           ]
         },
@@ -140,18 +140,18 @@
               "id": "KONrR",
               "name": "Row doc.pdf",
               "width": "fill_container",
-              "gap": 16,
+              "gap": 12,
               "padding": [
                 3.5,
-                22
+                20
               ],
               "children": [
                 {
                   "type": "icon",
                   "id": "sRL5f",
                   "name": "Kind",
-                  "width": 26,
-                  "height": 26,
+                  "width": 18,
+                  "height": 18,
                   "icon": "file-text",
                   "library": "lucide",
                   "weight": 500,
@@ -172,9 +172,9 @@
                       "fill": "$text",
                       "content": "doc.pdf",
                       "fontFamily": "$font-ui",
-                      "fontSize": 17,
+                      "fontSize": 14,
                       "fontWeight": "500",
-                      "letterSpacing": -0.2
+                      "letterSpacing": -0.1
                     },
                     {
                       "type": "text",
@@ -183,7 +183,7 @@
                       "fill": "$text-2",
                       "content": "PDF  ·  18 KB  ·  Today",
                       "fontFamily": "$font-ui",
-                      "fontSize": 12,
+                      "fontSize": 11,
                       "fontWeight": "normal",
                       "letterSpacing": 0.1
                     },
@@ -194,11 +194,11 @@
                       "fill": "$text-2",
                       "textGrowth": "fixed-width-height",
                       "width": "fill_container",
-                      "height": 32,
+                      "height": 14,
                       "content": "3 pages",
-                      "lineHeight": 1.35,
+                      "lineHeight": 1.3,
                       "fontFamily": "$font-ui",
-                      "fontSize": 12,
+                      "fontSize": 11,
                       "fontWeight": "normal"
                     }
                   ]
@@ -218,18 +218,18 @@
               "id": "BHP8a",
               "name": "Row notes.md",
               "width": "fill_container",
-              "gap": 16,
+              "gap": 12,
               "padding": [
                 3.5,
-                22
+                20
               ],
               "children": [
                 {
                   "type": "icon",
                   "id": "itnEQ",
                   "name": "Kind",
-                  "width": 26,
-                  "height": 26,
+                  "width": 18,
+                  "height": 18,
                   "icon": "file-text",
                   "library": "lucide",
                   "weight": 500,
@@ -250,9 +250,9 @@
                       "fill": "$text",
                       "content": "notes.md",
                       "fontFamily": "$font-ui",
-                      "fontSize": 17,
+                      "fontSize": 14,
                       "fontWeight": "500",
-                      "letterSpacing": -0.2
+                      "letterSpacing": -0.1
                     },
                     {
                       "type": "text",
@@ -261,7 +261,7 @@
                       "fill": "$text-2",
                       "content": "MD  ·  2 KB  ·  Today",
                       "fontFamily": "$font-ui",
-                      "fontSize": 12,
+                      "fontSize": 11,
                       "fontWeight": "normal",
                       "letterSpacing": 0.1
                     },
@@ -272,11 +272,11 @@
                       "fill": "$text-2",
                       "textGrowth": "fixed-width-height",
                       "width": "fill_container",
-                      "height": 32,
-                      "content": "First paragraph of the text, long enough to wrap across the screen…",
-                      "lineHeight": 1.35,
+                      "height": 14,
+                      "content": "First paragraph of the text, long enough to…",
+                      "lineHeight": 1.3,
                       "fontFamily": "$font-ui",
-                      "fontSize": 12,
+                      "fontSize": 11,
                       "fontWeight": "normal"
                     }
                   ]
@@ -296,18 +296,18 @@
               "id": "F5Sg4",
               "name": "Row t.txt",
               "width": "fill_container",
-              "gap": 16,
+              "gap": 12,
               "padding": [
                 3.5,
-                22
+                20
               ],
               "children": [
                 {
                   "type": "icon",
                   "id": "NzetT",
                   "name": "Kind",
-                  "width": 26,
-                  "height": 26,
+                  "width": 18,
+                  "height": 18,
                   "icon": "file",
                   "library": "lucide",
                   "weight": 500,
@@ -328,9 +328,9 @@
                       "fill": "$text",
                       "content": "t.txt",
                       "fontFamily": "$font-ui",
-                      "fontSize": 17,
+                      "fontSize": 14,
                       "fontWeight": "500",
-                      "letterSpacing": -0.2
+                      "letterSpacing": -0.1
                     },
                     {
                       "type": "text",
@@ -339,7 +339,7 @@
                       "fill": "$text-2",
                       "content": "TXT  ·  170 B  ·  Yesterday",
                       "fontFamily": "$font-ui",
-                      "fontSize": 12,
+                      "fontSize": 11,
                       "fontWeight": "normal",
                       "letterSpacing": 0.1
                     },
@@ -350,11 +350,11 @@
                       "fill": "$text-2",
                       "textGrowth": "fixed-width-height",
                       "width": "fill_container",
-                      "height": 32,
-                      "content": "Second paragraph here. Same paragraph second line.",
-                      "lineHeight": 1.35,
+                      "height": 14,
+                      "content": "Second paragraph here. Same paragraph…",
+                      "lineHeight": 1.3,
                       "fontFamily": "$font-ui",
-                      "fontSize": 12,
+                      "fontSize": 11,
                       "fontWeight": "normal"
                     }
                   ]
@@ -374,18 +374,18 @@
               "id": "kdNlb",
               "name": "Row README.md",
               "width": "fill_container",
-              "gap": 16,
+              "gap": 12,
               "padding": [
                 3.5,
-                22
+                20
               ],
               "children": [
                 {
                   "type": "icon",
                   "id": "yPoXI",
                   "name": "Kind",
-                  "width": 26,
-                  "height": 26,
+                  "width": 18,
+                  "height": 18,
                   "icon": "file-text",
                   "library": "lucide",
                   "weight": 500,
@@ -406,9 +406,9 @@
                       "fill": "$text",
                       "content": "README.md",
                       "fontFamily": "$font-ui",
-                      "fontSize": 17,
+                      "fontSize": 14,
                       "fontWeight": "500",
-                      "letterSpacing": -0.2
+                      "letterSpacing": -0.1
                     },
                     {
                       "type": "text",
@@ -417,7 +417,7 @@
                       "fill": "$text-2",
                       "content": "MD  ·  9 KB  ·  Mon",
                       "fontFamily": "$font-ui",
-                      "fontSize": 12,
+                      "fontSize": 11,
                       "fontWeight": "normal",
                       "letterSpacing": 0.1
                     },
@@ -428,11 +428,11 @@
                       "fill": "$text-2",
                       "textGrowth": "fixed-width-height",
                       "width": "fill_container",
-                      "height": 32,
-                      "content": "Quilldown is a Markdown, text and PDF viewer. Everything stays…",
-                      "lineHeight": 1.35,
+                      "height": 14,
+                      "content": "Quilldown is a Markdown, text and PDF viewer…",
+                      "lineHeight": 1.3,
                       "fontFamily": "$font-ui",
-                      "fontSize": 12,
+                      "fontSize": 11,
                       "fontWeight": "normal"
                     }
                   ]
@@ -445,12 +445,12 @@
           "type": "frame",
           "id": "T2VRA",
           "layoutPosition": "absolute",
-          "x": 226,
-          "y": 668,
+          "x": 236,
+          "y": 690,
           "name": "OpenFab",
-          "height": 52,
+          "height": 44,
           "fill": "$ink",
-          "cornerRadius": 26,
+          "cornerRadius": 22,
           "effect": {
             "type": "shadow",
             "shadowType": "outer",
@@ -464,9 +464,9 @@
           "gap": 8,
           "padding": [
             0,
-            22,
+            18,
             0,
-            18
+            14
           ],
           "alignItems": "center",
           "children": [
