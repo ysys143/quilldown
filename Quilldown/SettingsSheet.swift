@@ -34,6 +34,7 @@ struct SettingsPanel: View {
                     NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
                 }
             }
+            if kind == .slides { SwipeRow() }
             if kind == .pdf, let pdf {
                 group("PDF")
                 PDFSettingsRows(doc: pdf, share: share, close: close)
@@ -126,3 +127,31 @@ struct BarGear: View {
             }
     }
 }
+
+/// Swipe direction for slides. Stored with the slide viewer's own preferences so the page picks it up.
+struct SwipeRow: View {
+    @State private var mode = ((UserDefaults.standard.dictionary(forKey: "slidesPrefs") as? [String: String]) ?? [:])["swipe"] ?? "v"
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("SLIDES").font(.system(size: 10, weight: .bold)).tracking(0.8).foregroundStyle(QD.text2)
+                .padding(.horizontal, 18).padding(.top, 10).padding(.bottom, 4)
+            HStack {
+                Text("Swipe to change slide").font(.system(size: 13)).foregroundStyle(QD.text)
+                Spacer()
+                Picker("", selection: $mode) {
+                    Text("Up / down").tag("v"); Text("Left / right").tag("h"); Text("Both").tag("b")
+                }
+                .labelsHidden().pickerStyle(.menu).fixedSize()
+                .onChange(of: mode) { _, m in
+                    var prefs = (UserDefaults.standard.dictionary(forKey: "slidesPrefs") as? [String: String]) ?? [:]
+                    prefs["swipe"] = m
+                    UserDefaults.standard.set(prefs, forKey: "slidesPrefs")
+                    NotificationCenter.default.post(name: .slidesSwipeChanged, object: m)
+                }
+            }
+            .padding(.horizontal, 18).padding(.vertical, 6)
+        }
+    }
+}
+
+extension Notification.Name { static let slidesSwipeChanged = Notification.Name("slidesSwipeChanged") }

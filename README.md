@@ -116,7 +116,7 @@ Switch between three view modes using the toolbar buttons or keyboard shortcuts:
 
 ### Slides
 
-Open a `.pptx` file. Use the arrow buttons, swipe or the arrow keys to move between slides. Lower right: the full-screen button (or `F`) shows only the slide, the notes button (or `N`) shows or hides the speaker notes, and the rotate button moves the notes beside or below the slide. `A-` / `A+` change the notes text size, and the handle above (or beside) the panel resizes it. Charts, SmartArt, animations and embedded media are not drawn; layout is close to, not identical with, PowerPoint.
+Open a `.pptx` file. Use the arrow buttons, swipe or the arrow keys to move between slides. Swiping is up/down by default; the settings choose up/down, left/right or both. Lower right: the full-screen button (or `F`) shows only the slide, the notes button (or `N`) shows or hides the speaker notes, and the rotate button moves the notes beside or below the slide. `A-` / `A+` change the notes text size, and the handle above (or beside) the panel resizes it. Charts, SmartArt, animations and embedded media are not drawn; layout is close to, not identical with, PowerPoint.
 
 ### Keyboard Shortcuts
 
@@ -309,6 +309,7 @@ xcrun stapler staple Quilldown.dmg
 
 ### Unreleased
 
+- Slides: swipe to change slide, up/down by default, with a setting for left/right or both (Android settings sheet, macOS settings panel).
 - macOS: the same settings panel as Android on every window (Markdown, text, PDF, slides): a round gear in the lower right opens match system dark mode, format `.txt` as Markdown, text and background settings, the PDF save options, and a switch that hides the floating gear (it then moves into the window bar).
 
 ### v1.2.7

@@ -93,6 +93,9 @@ final class SlidesViewController: NSViewController, WKScriptMessageHandler, WKNa
                    gearHost.topAnchor.constraint(equalTo: container.topAnchor, constant: 38)]
         view = container
         applyGearPlacement()
+        NotificationCenter.default.addObserver(forName: .slidesSwipeChanged, object: nil, queue: .main) { [weak self] n in
+            if let m = n.object as? String { self?.web.evaluateJavaScript("QDSlides.setSwipe('\(m)')", completionHandler: nil) }
+        }
         NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
             self?.applyGearPlacement()
         }

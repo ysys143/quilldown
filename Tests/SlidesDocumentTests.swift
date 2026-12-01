@@ -37,6 +37,13 @@ final class SlidesDocumentTests: XCTestCase {
         let hidden = try await web.evaluateJavaScript("getComputedStyle(document.getElementById('notes')).display") as? String
         XCTAssertEqual(hidden, "none")
         _ = try await web.evaluateJavaScript("QDSlides.setNotes(true)")
+        // swipe mode: default is up/down, and the setting reaches the page
+        let mode0 = try await web.evaluateJavaScript("QDSlides.swipeMode()") as? String
+        XCTAssertEqual(mode0, "v")
+        _ = try await web.evaluateJavaScript("QDSlides.setSwipe('b')")
+        let mode1 = try await web.evaluateJavaScript("QDSlides.swipeMode()") as? String
+        XCTAssertEqual(mode1, "b")
+        _ = try await web.evaluateJavaScript("QDSlides.setSwipe('v')")
         // full screen: notes and the page pill step aside, and leaving brings them back
         _ = try await web.evaluateJavaScript("QDSlides.setFullscreen(true, true)")
         let fsNotes = try await web.evaluateJavaScript("getComputedStyle(document.getElementById('notes')).display") as? String

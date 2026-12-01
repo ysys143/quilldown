@@ -479,14 +479,27 @@ const QDSlides = (() => {
     g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
   })();
 
-  // swipe and keys
+  // Swipe to change slide. Direction is a setting: 'v' up/down (default), 'h' left/right, 'b' both.
+  let swipeMode = native.pref('swipe', 'v');
+  if (!['v', 'h', 'b'].includes(swipeMode)) swipeMode = 'v';
+  function setSwipe(m) { swipeMode = ['v', 'h', 'b'].includes(m) ? m : 'v'; native.setPref('swipe', swipeMode); }
   (function () {
-    const st = $('stage'); let sx = null, sy = 0;
-    st.addEventListener('touchstart', e => { if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } }, { passive: true });
-    st.addEventListener('touchend', e => {
-      if (sx === null) return; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null;
-      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) show(cur + (dx < 0 ? 1 : -1));
-    }, { passive: true });
+    const st = $('stage'); let sx = null, sy = 0, t0 = 0;
+    st.addEventListener('pointerdown', e => {
+      if (e.target.closest && e.target.closest('button')) { sx = null; return; }
+      sx = e.clientX; sy = e.clientY; t0 = Date.now();
+    });
+    const end = e => {
+      if (sx === null) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+      const ax = Math.abs(dx), ay = Math.abs(dy), min = 40;
+      let dir = 0;
+      if ((swipeMode === 'v' || swipeMode === 'b') && ay > min && ay > ax * 1.3) dir = dy < 0 ? 1 : -1;
+      else if ((swipeMode === 'h' || swipeMode === 'b') && ax > min && ax > ay * 1.3) dir = dx < 0 ? 1 : -1;
+      if (dir) show(cur + dir);
+    };
+    st.addEventListener('pointerup', end);
+    st.addEventListener('pointercancel', () => { sx = null; });
     window.addEventListener('keydown', e => {
       if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') show(cur + 1);
       else if (e.key === 'ArrowLeft' || e.key === 'PageUp') show(cur - 1);
@@ -511,5 +524,5 @@ const QDSlides = (() => {
   if (window.__qdMac && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('dark');
   layout();
     function setBottomInset(px) { $('fabs').style.bottom = (+px || 16) + 'px'; }
-  return { open, openB64, show, setNotes, setFullscreen, setBottomInset, relayout: layout, count: () => slides.length };
+  return { open, openB64, show, setNotes, setFullscreen, setSwipe, swipeMode: () => swipeMode, setBottomInset, relayout: layout, count: () => slides.length };
 })();

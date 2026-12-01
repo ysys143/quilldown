@@ -75,6 +75,11 @@ class SlidesViewer(private val activity: Activity, val web: WebView) {
 
     fun copyOpenTo(dest: File) { io.execute { runCatching { docFile.copyTo(dest, overwrite = true) } } }
 
+    /** Swipe direction for changing slides: v = up/down (default), h = left/right, b = both. */
+    var swipe: String
+        get() = prefs.getString("swipe", "v") ?: "v"
+        set(v) { prefs.edit().putString("swipe", v).apply(); if (loaded) web.evaluateJavascript("QDSlides.setSwipe('$v');", null) }
+
     var fullscreen = false
         private set
     var onFullscreenChanged: (() -> Unit)? = null

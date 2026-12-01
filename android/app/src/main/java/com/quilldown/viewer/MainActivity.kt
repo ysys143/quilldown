@@ -419,6 +419,14 @@ class MainActivity : androidx.activity.ComponentActivity() {
                 applyBars(plainStyle.pageBackground())
             }
         }
+        if (docKind == "slides") {
+            group("SLIDES")
+            val label = mapOf("v" to "Up / down", "h" to "Left / right", "b" to "Both")
+            row("Swipe to change slide: " + label[slides.swipe]) {
+                slides.swipe = when (slides.swipe) { "v" -> "h"; "h" -> "b"; else -> "v" }
+                android.widget.Toast.makeText(this, "Swipe: " + label[slides.swipe], android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
         if (docKind == "pdf") {
             group("PDF")
             row("Auto-save copy (-qd)", pdf.autoSave) { pdf.autoSave = !pdf.autoSave }
