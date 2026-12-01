@@ -15,11 +15,45 @@
   .page svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
   #pill{position:absolute;top:10px;left:12px;z-index:5;display:flex;align-items:center;gap:3px;height:30px;padding:0 11px;border-radius:15px;background:var(--glass);border:1px solid var(--line);box-shadow:var(--shadow);font-size:11px;color:var(--text2);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
   #pill input{width:30px;border:0;background:none;text-align:right;font:inherit;font-size:12px;font-weight:700;color:var(--text);padding:0;outline:none}
+  .page .sv{position:absolute;left:0;top:0;width:100%;height:100%}
+  .page svg.ov{pointer-events:none}
+  .selrect{fill:rgba(68,87,224,.28)}
+  .caret{fill:var(--accent);animation:blink 1.06s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  #hwpInput{position:fixed;left:0;top:0;width:2px;height:14px;opacity:0;border:0;padding:0;margin:0;resize:none;overflow:hidden;font-size:16px;background:transparent;color:transparent;caret-color:transparent;outline:none}
+  body.editing #doc{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  #editbar{position:absolute;top:10px;right:12px;z-index:5;display:flex;align-items:center;gap:2px;height:30px;padding:0 4px;border-radius:15px;background:var(--glass);border:1px solid var(--line);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+  #editbar button{display:flex;align-items:center;justify-content:center;height:24px;min-width:26px;padding:0 6px;border-radius:12px;font-size:12px;font-weight:600;color:var(--text)}
+  #editbar button:disabled{opacity:.3}
+  #editbar button.on{background:var(--accent);color:#fff}
+  #editbar .ic{width:15px;height:15px}
+  #editbar .undoredo{display:none;gap:0}
+  body.editing #editbar .undoredo{display:flex}
   #msg{position:absolute;z-index:7;left:0;right:0;top:40%;text-align:center;color:var(--text2)}
 </style></head>
 <body>
 <div id="pill"><input id="pn" inputmode="numeric" value="1"><span id="pt">/ 0</span></div>
+<div id="editbar">
+  <span class="undoredo">
+    <button id="undoBtn" aria-label="Undo" disabled><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg></button>
+    <button id="redoBtn" aria-label="Redo" disabled><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg></button>
+  </span>
+  <button id="editBtn" aria-label="Edit"><span id="editLbl">Edit</span></button>
+</div>
 <div id="scroller"><div id="doc"></div></div>
 <div id="msg"></div>
 <script src="hwp.js"></script>
+<script src="hwp-edit.js"></script>
+<script>
+  (() => {
+    const b = $ => document.getElementById($), E = QDHwpEdit;
+    b("editBtn").addEventListener("click", () => E.setEdit(!E._isOn()));
+    b("undoBtn").addEventListener("click", () => E.undo());
+    b("redoBtn").addEventListener("click", () => E.redo());
+    E.onChange(s => {
+      b("editLbl").textContent = s.on ? "Done" : "Edit"; b("editBtn").classList.toggle("on", s.on);
+      b("undoBtn").disabled = !s.canUndo; b("redoBtn").disabled = !s.canRedo;
+    });
+  })();
+</script>
 </body></html>

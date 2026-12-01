@@ -33,6 +33,7 @@ const QDHwp = (() => {
     let bytes;
     try { bytes = new Uint8Array(await (await fetch(opts.url)).arrayBuffer()); } catch (e) { msg(''); native.toast('Could not read this file'); return false; }
     try {
+      if (window.QDHwpEdit) QDHwpEdit.reset();
       if (doc) { try { doc.free(); } catch (e) {} }
       doc = new rhwp.HwpDocument(bytes);
     } catch (e) { msg(''); native.toast('This document could not be opened'); return false; }
@@ -43,17 +44,31 @@ const QDHwp = (() => {
     return true;
   }
 
+  function pageDim(i) {
+    try { const info = JSON.parse(doc.getPageInfo(i)); if (info.width > 0) return { w: info.width, h: info.height }; } catch (e) {}
+    return { w: 793.7, h: 1122.5 };
+  }
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  // A page is a drawing layer (the SVG from the engine) under an overlay (selection and caret, used by the editor).
+  function makePage(i, dim) {
+    const div = document.createElement('div'); div.className = 'page'; div.dataset.i = i;
+    div.style.paddingTop = (dim.h / dim.w * 100) + '%';
+    const sv = document.createElement('div'); sv.className = 'sv';
+    const ov = document.createElementNS(SVGNS, 'svg'); ov.setAttribute('class', 'ov');
+    ov.setAttribute('viewBox', `0 0 ${dim.w} ${dim.h}`);
+    div.append(sv, ov);
+    pages[i] = { div, sv, ov, drawn: false, w: dim.w, h: dim.h };
+    return div;
+  }
+
   function build() {
     io.disconnect();
     docEl.replaceChildren(); pages = []; cur = 0; zoom = 1; docEl.style.width = '';
     const n = doc.pageCount();
     for (let i = 0; i < n; i++) {
-      let ratio = 1.414;
-      try { const info = JSON.parse(doc.getPageInfo(i)); if (info.width > 0) ratio = info.height / info.width; } catch (e) {}
-      const div = document.createElement('div'); div.className = 'page'; div.dataset.i = i;
-      div.style.paddingTop = (ratio * 100) + '%';
-      docEl.append(div); pages.push({ div, drawn: false });
-      io.observe(div);
+      const dim = pageDim(i);
+      docEl.append(makePage(i, dim));
+      io.observe(pages[i].div);
     }
     $('pt').textContent = '/ ' + n; $('pn').value = '1';
     layoutOffsets();
@@ -71,10 +86,10 @@ const QDHwp = (() => {
   }
   function draw(i) {
     const p = pages[i]; if (!p || p.drawn) return;
-    try { p.div.innerHTML = uniqueIds(doc.renderPageSvg(i), i); p.drawn = true; }
-    catch (e) { p.div.textContent = ''; }
+    try { p.sv.innerHTML = uniqueIds(doc.renderPageSvg(i), i); p.drawn = true; }
+    catch (e) { p.sv.textContent = ''; }
   }
-  function release(i) { const p = pages[i]; if (!p || !p.drawn) return; p.div.replaceChildren(); p.drawn = false; }
+  function release(i) { const p = pages[i]; if (!p || !p.drawn) return; p.sv.replaceChildren(); p.drawn = false; }
 
   const NEAR = 1600;      // draw pages within this many px of the screen
   const FAR = 4200;       // release pages beyond this
@@ -98,6 +113,27 @@ const QDHwp = (() => {
         if (b < top - FAR || t > bot + FAR) release(i);
       }
     }, 300);
+  }
+
+  // ---------------------------------------------------------------- after an edit
+  // Text may have moved between pages and the page count may have changed. Pages near the caret are drawn at once,
+  // the other drawn pages follow one per tick so typing stays responsive in long documents.
+  let resyncT = 0;
+  function resync(focusPage) {
+    const n = doc.pageCount();
+    while (pages.length > n) { const p = pages.pop(); io.unobserve(p.div); p.div.remove(); }
+    while (pages.length < n) { const i = pages.length; docEl.append(makePage(i, pageDim(i))); io.observe(pages[i].div); }
+    $('pt').textContent = '/ ' + n;
+    layoutOffsets();
+    const order = pages.map((p, i) => i).filter(i => pages[i].drawn).sort((a, b) => Math.abs(a - focusPage) - Math.abs(b - focusPage));
+    clearTimeout(resyncT);
+    const step = () => {
+      const i = order.shift(); if (i === undefined) return;
+      if (pages[i] && pages[i].drawn) { pages[i].drawn = false; draw(i); }
+      if (order.length) resyncT = setTimeout(step, 0);
+    };
+    for (let k = 0; k < 3 && order.length; k++) { const i = order.shift(); if (pages[i]) { pages[i].drawn = false; draw(i); } }
+    if (order.length) resyncT = setTimeout(step, 0);
   }
 
   // ---------------------------------------------------------------- scrolling, current page, go to page
@@ -152,5 +188,10 @@ const QDHwp = (() => {
   }, { passive: false });
   scroller.addEventListener('touchend', e => { if (pinch && e.touches.length < 2) { pinch = null; layoutOffsets(); } }, { passive: true });
 
-  return { open, goTo, count: () => pages.length, text: i => { try { return doc.getPageText ? doc.getPageText(i) : ''; } catch (e) { return ''; } }, drawnCount: () => pages.filter(p => p.drawn).length, current: () => cur };
+  const internals = {
+    scroller, native, resync, pageCount: () => pages.length,
+    doc: () => doc, page: i => pages[i], pages: () => pages, layoutOffsets, goTo,
+    zoom: () => zoom,
+  };
+  return { internals, open, goTo, count: () => pages.length, text: i => { try { return doc.getPageText ? doc.getPageText(i) : ''; } catch (e) { return ''; } }, drawnCount: () => pages.filter(p => p.drawn).length, current: () => cur };
 })();
