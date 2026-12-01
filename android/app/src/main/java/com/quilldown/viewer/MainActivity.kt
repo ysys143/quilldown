@@ -181,6 +181,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
     // -----------------------------------------------------------------
 
     private var docKind = "home"
+    private var currentIsTxt = false
+    private var currentText = ""
     private val chrome by lazy { getSharedPreferences("chrome", MODE_PRIVATE) }
     private val dp by lazy { resources.displayMetrics.density }
     private val buttonsHidden get() = chrome.getBoolean("hidden", false)
@@ -317,7 +319,16 @@ class MainActivity : androidx.activity.ComponentActivity() {
         row("Match system dark mode", follow.getBoolean("follow_dark", false)) {
             follow.edit().putBoolean("follow_dark", !follow.getBoolean("follow_dark", false)).apply(); recreate()
         }
-        if (docKind == "text") row("Text file settings") {
+        if (docKind == "text" && currentIsTxt) {
+            val prefs = getSharedPreferences("app_theme", MODE_PRIVATE)
+            row("Format .txt files as Markdown", prefs.getBoolean("txt_markdown", false)) {
+                prefs.edit().putBoolean("txt_markdown", !prefs.getBoolean("txt_markdown", false)).apply()
+                plainText = currentIsTxt && !prefs.getBoolean("txt_markdown", false)
+                if (pageLoaded) inject(currentText)
+                applyBars(if (plainText) plainStyle.pageBackground() else null)
+            }
+        }
+        if (docKind == "text" && plainText) row("Text file settings") {
             plainStyle.showDialog(this) {
                 if (pageLoaded) webView.evaluateJavascript("setPlainStyle(${plainStyle.json()});", null)
                 applyBars(if (plainText) plainStyle.pageBackground() else null)
@@ -452,8 +463,12 @@ class MainActivity : androidx.activity.ComponentActivity() {
             return
         }
 
-        plainText = qName.lowercase().endsWith(".txt") ||
-            (type == "text/plain" && !Regex("\\.(md|markdown|mdown|mkd)$", RegexOption.IGNORE_CASE).containsMatchIn(qName))
+        // Only a ".txt" file is shown as plain text, and the settings can turn that off. Anything else (including a file
+        // shared without an extension, or with the generic text/plain type) is rendered as Markdown, which looks like
+        // ordinary paragraphs when the text has no markup.
+        currentIsTxt = qName.lowercase().endsWith(".txt")
+        plainText = currentIsTxt && !getSharedPreferences("app_theme", MODE_PRIVATE).getBoolean("txt_markdown", false)
+        currentText = text
         recent.add(uri, qName, qSize, makePreview(text))
         if (!fromCopy && text.length <= RecentFilesStore.MAX_COPY_BYTES) runCatching { cached.writeText(text) }
         toolbar.title = qName
