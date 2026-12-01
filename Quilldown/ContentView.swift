@@ -3,6 +3,8 @@ import SwiftUI
 struct ContentView: View {
     @ObservedObject var document: MarkdownDocument
     private var fileURL: URL? { document.fileURL }
+    /// .txt는 원문 그대로 보이므로 목차(#으로 시작하는 줄)를 만들지 않는다.
+    private var isPlainText: Bool { fileURL?.pathExtension.lowercased() == "txt" }
 
     @StateObject private var syncCoordinator = SyncCoordinator()
     @State private var tocItems: [TOCItem] = []
@@ -42,12 +44,12 @@ struct ContentView: View {
         .frame(minWidth: 900, minHeight: 600)
         .background(.background)
         .onAppear {
-            tocItems = parseTableOfContents(from: document.text)
+            tocItems = isPlainText ? [] : parseTableOfContents(from: document.text)
         }
         .onChange(of: document.text) {
             tocUpdateWorkItem?.cancel()
             let work = DispatchWorkItem {
-                tocItems = parseTableOfContents(from: document.text)
+                tocItems = isPlainText ? [] : parseTableOfContents(from: document.text)
             }
             tocUpdateWorkItem = work
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: work)

@@ -20,7 +20,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Open from file manager: explicit .md extension patterns -->
+            <!-- Open from file manager: explicit .md / .txt extension patterns -->
             <intent-filter android:label="@string/app_name">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -33,6 +33,7 @@
                 <data android:pathPattern=".*\\.markdown" />
                 <data android:pathPattern=".*\\.mdown" />
                 <data android:pathPattern=".*\\.mkd" />
+                <data android:pathPattern=".*\\.txt" />
             </intent-filter>
 
             <!-- Open from MIME type (e.g. Share sheets, Gmail, Drive) -->
@@ -42,6 +43,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:mimeType="text/markdown" />
                 <data android:mimeType="text/x-markdown" />
+                <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
     </application>

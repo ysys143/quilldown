@@ -66,6 +66,9 @@ struct MarkdownWebView: NSViewRepresentable {
             decisionHandler(.allow)
         }
 
+        /// .txt 파일은 마크다운으로 해석하지 않고 원문 그대로 보인다(render.html renderPlain).
+        var plainArg: String { parent?.fileURL?.pathExtension.lowercased() == "txt" ? "true" : "false" }
+
         private func encodeJSONString(_ value: String) -> String? {
             guard let jsonData = try? JSONEncoder().encode(value),
                   let jsonString = String(data: jsonData, encoding: .utf8) else { return nil }
@@ -80,7 +83,7 @@ struct MarkdownWebView: NSViewRepresentable {
                 ? "setTimeout(() => window.scrollTo(0, \(lastScrollY)), 50);"
                 : ""
 
-            let js = "render(\(markdownJSON), \(baseDirJSON)); \(scrollRestore)"
+            let js = "render(\(markdownJSON), \(baseDirJSON), \(plainArg)); \(scrollRestore)"
             let tRender = PerfLog.begin(.preview, "render.initial")
             webView.evaluateJavaScript(js) { [weak self, weak webView] _, error in
                 PerfLog.end(tRender, "chars=\(self?.currentMarkdown.count ?? 0)\(error.map { " err=\($0.localizedDescription)" } ?? "")")
@@ -123,7 +126,7 @@ struct MarkdownWebView: NSViewRepresentable {
                       let markdownJSON = self.encodeJSONString(markdown),
                       let baseDirJSON = self.encodeJSONString(self.baseDirectory) else { return }
                 let t = PerfLog.begin(.preview, "render.edit")
-                webView.evaluateJavaScript("render(\(markdownJSON), \(baseDirJSON))") { _, error in
+                webView.evaluateJavaScript("render(\(markdownJSON), \(baseDirJSON), \(self.plainArg))") { _, error in
                     PerfLog.end(t, "chars=\(markdown.count)\(error.map { " err=\($0.localizedDescription)" } ?? "")")
                 }
                 self.renderWorkItem = nil

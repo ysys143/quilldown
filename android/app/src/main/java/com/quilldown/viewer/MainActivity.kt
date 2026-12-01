@@ -39,6 +39,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
 
     private lateinit var recent: RecentFilesStore
     private var pendingMarkdown: String? = null
+    /** 지금 연 파일이 .txt면 마크다운으로 해석하지 않고 원문 그대로 보인다(render.html renderPlain). */
+    private var plainText = false
     private var pageLoaded = false
 
     private val pickFile = registerForActivityResult(
@@ -138,6 +140,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
         }
 
         val (name, size) = queryNameAndSize(uri)
+        plainText = name.lowercase().endsWith(".txt") ||
+            (contentResolver.getType(uri) == "text/plain" && !Regex("\\.(md|markdown|mdown|mkd)$", RegexOption.IGNORE_CASE).containsMatchIn(name))
         recent.add(uri, name, size, makePreview(text))
         toolbar.title = name
 
@@ -181,7 +185,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
         // the JSONEncoder approach used on the macOS side.
         val md = JSONObject.quote(markdown)
         val base = JSONObject.quote("")
-        webView.evaluateJavascript("render($md, $base);", null)
+        webView.evaluateJavascript("render($md, $base, $plainText);", null)
     }
 
     // -----------------------------------------------------------------

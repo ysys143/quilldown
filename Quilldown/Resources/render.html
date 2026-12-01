@@ -54,6 +54,18 @@
                 border-left: 3px solid #ffa726;
             }
         }
+        pre.plain-text {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            background: none;
+            border: 0;
+            padding: 0;
+            margin: 0;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono", monospace;
+            font-size: 0.95em;
+            line-height: 1.6;
+            color: inherit;
+        }
     </style>
 </head>
 <body>
@@ -336,7 +348,19 @@
         }
 
         // Render function
-        function render(markdownText, imageBaseDir) {
+        // Plain text (.txt): show the text as-is. Rendering it as markdown would
+        // merge lines and turn *, _, # and $ into formatting.
+        function renderPlain(text) {
+            for (const key in usedIds) delete usedIds[key];
+            const container = document.getElementById('content');
+            const pre = document.createElement('pre');
+            pre.className = 'plain-text';
+            pre.textContent = text;
+            container.replaceChildren(pre);
+        }
+
+        function render(markdownText, imageBaseDir, plain) {
+            if (plain === true) { renderPlain(markdownText); return; }
             // Reset heading IDs for each render
             for (const key in usedIds) delete usedIds[key];
 
