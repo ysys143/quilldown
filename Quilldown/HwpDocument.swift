@@ -94,7 +94,7 @@ final class HwpViewController: NSViewController, WKScriptMessageHandler, WKNavig
             };
             """, injectionTime: .atDocumentStart, forMainFrameOnly: true)
         cfg.userContentController.addUserScript(script)
-        web = WKWebView(frame: .zero, configuration: cfg)
+        web = DropWKWebView(frame: .zero, configuration: cfg)
         super.init(nibName: nil, bundle: nil)
         cfg.userContentController.add(self, name: "qd")
         web.navigationDelegate = self

@@ -59,7 +59,7 @@ class WebViewStore: ObservableObject {
     func makeConfiguredWebView() -> WKWebView {
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(LocalFileSchemeHandler(), forURLScheme: LocalFileSchemeHandler.scheme)
-        let view = WKWebView(frame: .zero, configuration: config)
+        let view = DropWKWebView(frame: .zero, configuration: config)
         view.setValue(false, forKey: "drawsBackground")
         view.wantsLayer = true
         #if DEBUG

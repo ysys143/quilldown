@@ -64,6 +64,11 @@
 			<string>SlidesDocument</string>
 		</dict>
 		<dict>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>hwp</string>
+				<string>hwpx</string>
+			</array>
 			<key>CFBundleTypeName</key>
 			<string>Hangul Document</string>
 			<key>CFBundleTypeRole</key>
@@ -74,6 +79,9 @@
 			<array>
 				<string>com.hancom.hwp</string>
 				<string>com.hancom.hwpx</string>
+				<string>org.libreoffice.hwp-document</string>
+				<string>com.haansoft.hancomofficeviewer.mac.hwp</string>
+				<string>com.haansoft.hancomofficeviewer.mac.hwpx</string>
 			</array>
 			<key>NSDocumentClass</key>
 			<string>HwpDocument</string>

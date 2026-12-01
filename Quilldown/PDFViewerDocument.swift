@@ -39,6 +39,25 @@ final class AnnotatingPDFView: PDFView {
     /// Author written into every annotation this app creates, so markup can be told apart from other apps'.
     static let author = "Quilldown"
 
+    // Files dropped on the window open as documents (the PDFView would otherwise ignore them).
+    private func registerFileDrop() { registerForDraggedTypes([.fileURL]) }
+    override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); registerFileDrop() }
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        FileDrop.urls(sender).isEmpty ? super.draggingEntered(sender) : .copy
+    }
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        FileDrop.urls(sender).isEmpty ? super.draggingUpdated(sender) : .copy
+    }
+    override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        FileDrop.urls(sender).isEmpty ? super.prepareForDragOperation(sender) : true
+    }
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        let urls = FileDrop.urls(sender)
+        guard !urls.isEmpty else { return super.performDragOperation(sender) }
+        FileDrop.open(urls)
+        return true
+    }
+
     override func mouseDown(with event: NSEvent) {
         if tool == .eraser { eraseAt(event); return }
         guard tool == .pen || tool == .pencil else { super.mouseDown(with: event); return }
