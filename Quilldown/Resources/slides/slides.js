@@ -10,6 +10,7 @@ const QDSlides = (() => {
     setPref: (k, v) => { try { if (window.QD && window.QD.setPref) window.QD.setPref(k, String(v)); else if (bridge && bridge.post) bridge.post('pref', { k, v: String(v) }); else localStorage.setItem('qd.' + k, String(v)); } catch (e) {} },
     page: (i, n) => { try { if (window.QD && window.QD.pageChanged) window.QD.pageChanged(i, n); else if (bridge && bridge.post) bridge.post('page', { i, n }); } catch (e) {} },
     rotate: () => { if (window.QD && window.QD.rotate) window.QD.rotate(); },
+    fullscreen: on => { try { if (window.QD && window.QD.fullscreen) window.QD.fullscreen(on); else if (bridge && bridge.post) bridge.post('fullscreen', on); } catch (e) {} },
     toast: t => { try { if (window.QD && window.QD.toast) window.QD.toast(t); } catch (e) {} },
   };
 
@@ -441,7 +442,7 @@ const QDSlides = (() => {
     document.body.classList.toggle('land', land);
     document.body.classList.toggle('nonotes', !notesOn);
     const np = $('notes');
-    np.style.display = notesOn ? 'flex' : 'none';
+    np.style.display = notesOn && !full ? 'flex' : 'none';
     if (notesOn) {
       if (land) { np.style.width = Math.round(window.innerWidth * panelFrac.l) + 'px'; np.style.height = ''; }
       else { np.style.height = Math.round(window.innerHeight * panelFrac.p) + 'px'; np.style.width = ''; }
@@ -449,6 +450,16 @@ const QDSlides = (() => {
     $('notesText').style.fontSize = noteFont + 'px';
     $('bNotes').classList.toggle('on', notesOn);
     fit();
+  }
+  let full = false;
+  // Native side calls this when the window really entered / left full screen (the Esc key and Back also exit).
+  function setFullscreen(on, fromNative) {
+    full = !!on;
+    document.body.classList.toggle('full', full);
+    document.querySelector('.i-max').style.display = full ? 'none' : '';
+    document.querySelector('.i-min').style.display = full ? '' : 'none';
+    if (!fromNative) native.fullscreen(full);
+    layout();
   }
   function setNotes(on) { notesOn = on; native.setPref('notes.on', on ? '1' : '0'); layout(); }
   function setFont(d) { noteFont = Math.min(32, Math.max(10, noteFont + d)); native.setPref('notes.font', noteFont); layout(); }
@@ -480,6 +491,8 @@ const QDSlides = (() => {
       if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') show(cur + 1);
       else if (e.key === 'ArrowLeft' || e.key === 'PageUp') show(cur - 1);
       else if (e.key === 'n' || e.key === 'N') setNotes(!notesOn);
+      else if (e.key === 'f' || e.key === 'F') setFullscreen(!full);
+      else if (e.key === 'Escape' && full) setFullscreen(false);
     });
   })();
 
@@ -487,6 +500,7 @@ const QDSlides = (() => {
   $('prev').onclick = () => show(cur - 1);
   $('next').onclick = () => show(cur + 1);
   $('bNotes').onclick = () => setNotes(!notesOn);
+  $('bFull').onclick = () => setFullscreen(!full);
   $('bRotate').onclick = () => {
     if (window.QD && window.QD.rotate) native.rotate();
     else { layoutOverride = !document.body.classList.contains('land'); layout(); }
@@ -496,5 +510,5 @@ const QDSlides = (() => {
   window.addEventListener('resize', layout);
   if (window.__qdMac && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('dark');
   layout();
-  return { open, openB64, show, setNotes, relayout: layout, count: () => slides.length };
+  return { open, openB64, show, setNotes, setFullscreen, relayout: layout, count: () => slides.length };
 })();

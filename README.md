@@ -116,7 +116,7 @@ Switch between three view modes using the toolbar buttons or keyboard shortcuts:
 
 ### Slides
 
-Open a `.pptx` file. Use the arrow buttons, swipe or the arrow keys to move between slides. Lower right: the notes button (or `N`) shows or hides the speaker notes, and the rotate button moves the notes beside or below the slide. `A-` / `A+` change the notes text size, and the handle above (or beside) the panel resizes it. Charts, SmartArt, animations and embedded media are not drawn; layout is close to, not identical with, PowerPoint.
+Open a `.pptx` file. Use the arrow buttons, swipe or the arrow keys to move between slides. Lower right: the full-screen button (or `F`) shows only the slide, the notes button (or `N`) shows or hides the speaker notes, and the rotate button moves the notes beside or below the slide. `A-` / `A+` change the notes text size, and the handle above (or beside) the panel resizes it. Charts, SmartArt, animations and embedded media are not drawn; layout is close to, not identical with, PowerPoint.
 
 ### Keyboard Shortcuts
 
@@ -306,6 +306,10 @@ xcrun stapler staple Quilldown.dmg
 ```
 
 ## Changelog
+
+### Unreleased
+
+- Full screen for slides: only the slide is shown (Esc or Back leaves it); the rotate button stays available.
 
 ### v1.2.5
 

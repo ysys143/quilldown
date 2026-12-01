@@ -145,6 +145,14 @@ class MainActivity : androidx.activity.ComponentActivity() {
         intent?.data?.let { openUri(it, persistGrant = false) }
     }
 
+    /** Back leaves full screen first; a second Back goes on as usual. */
+    @Suppress("OVERRIDE_DEPRECATION")
+    override fun onBackPressed() {
+        if (::slides.isInitialized && slides.fullscreen) { slides.exitFullscreen(); return }
+        @Suppress("DEPRECATION")
+        super.onBackPressed()
+    }
+
     override fun onPause() {
         super.onPause()
         if (pdfWeb.visibility == View.VISIBLE) pdf.flush()
@@ -289,6 +297,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
             android.widget.Toast.makeText(this, "Old .ppt files are not supported. Save the deck as .pptx and open that.", android.widget.Toast.LENGTH_LONG).show()
             return
         }
+        if (slides.fullscreen) slides.exitFullscreen()
         slidesWeb.visibility = View.GONE
         slides.release()
         pdfWeb.visibility = View.GONE

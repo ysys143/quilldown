@@ -35,6 +35,13 @@ final class SlidesDocumentTests: XCTestCase {
         let hidden = try await web.evaluateJavaScript("getComputedStyle(document.getElementById('notes')).display") as? String
         XCTAssertEqual(hidden, "none")
         _ = try await web.evaluateJavaScript("QDSlides.setNotes(true)")
+        // full screen: notes and the page pill step aside, and leaving brings them back
+        _ = try await web.evaluateJavaScript("QDSlides.setFullscreen(true, true)")
+        let fsNotes = try await web.evaluateJavaScript("getComputedStyle(document.getElementById('notes')).display") as? String
+        XCTAssertEqual(fsNotes, "none")
+        _ = try await web.evaluateJavaScript("QDSlides.setFullscreen(false, true)")
+        let backNotes = try await web.evaluateJavaScript("getComputedStyle(document.getElementById('notes')).display") as? String
+        XCTAssertEqual(backNotes, "flex")
         try await Task.sleep(nanoseconds: 300_000_000)
         let snap = try await web.takeSnapshot(configuration: WKSnapshotConfiguration())
         let rep = NSBitmapImageRep(data: snap.tiffRepresentation!)!

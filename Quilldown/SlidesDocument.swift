@@ -87,6 +87,7 @@ final class SlidesViewController: NSViewController, WKScriptMessageHandler, WKNa
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
+        if type == "fullscreen" { view.window?.toggleFullScreen(nil); return }
         if type == "pref", let k = body["k"] as? String, let v = body["v"] as? String {
             var prefs = UserDefaults.standard.dictionary(forKey: Self.prefsKey) as? [String: String] ?? [:]
             prefs[k] = v
@@ -94,5 +95,17 @@ final class SlidesViewController: NSViewController, WKScriptMessageHandler, WKNa
         }
     }
 
-    deinit { web.configuration.userContentController.removeScriptMessageHandler(forName: "qd") }
+    override func viewDidAppear() {
+        super.viewDidAppear()
+        guard let w = view.window else { return }
+        // The Esc key and the green button also change full screen: keep the page in step with the real window state.
+        NotificationCenter.default.addObserver(forName: NSWindow.didEnterFullScreenNotification, object: w, queue: .main) { [weak self] _ in
+            self?.web.evaluateJavaScript("QDSlides.setFullscreen(true, true)", completionHandler: nil)
+        }
+        NotificationCenter.default.addObserver(forName: NSWindow.didExitFullScreenNotification, object: w, queue: .main) { [weak self] _ in
+            self?.web.evaluateJavaScript("QDSlides.setFullscreen(false, true)", completionHandler: nil)
+        }
+    }
+
+    deinit { NotificationCenter.default.removeObserver(self); web.configuration.userContentController.removeScriptMessageHandler(forName: "qd") }
 }

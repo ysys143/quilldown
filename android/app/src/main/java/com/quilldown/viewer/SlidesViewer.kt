@@ -75,12 +75,36 @@ class SlidesViewer(private val activity: Activity, val web: WebView) {
 
     fun copyOpenTo(dest: File) { io.execute { runCatching { docFile.copyTo(dest, overwrite = true) } } }
 
+    var fullscreen = false
+        private set
+
+    /** Hides the toolbar and the system bars so the slide fills the screen; swipe from an edge to peek at the bars. */
+    fun setFullscreen(on: Boolean) {
+        fullscreen = on
+        activity.findViewById<android.view.View>(R.id.toolbar).visibility = if (on) android.view.View.GONE else android.view.View.VISIBLE
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            val c = activity.window.insetsController
+            if (on) { c?.hide(android.view.WindowInsets.Type.systemBars()); c?.systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE }
+            else c?.show(android.view.WindowInsets.Type.systemBars())
+        } else {
+            @Suppress("DEPRECATION")
+            activity.window.decorView.systemUiVisibility = if (on)
+                (android.view.View.SYSTEM_UI_FLAG_FULLSCREEN or android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE) else android.view.View.SYSTEM_UI_FLAG_VISIBLE
+        }
+        if (on) activity.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else activity.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    /** Leaves full screen (Back button) and tells the page so it shows the notes again. */
+    fun exitFullscreen() { setFullscreen(false); web.evaluateJavascript("QDSlides.setFullscreen(false, true);", null) }
+
     /** Back to automatic orientation when the deck is closed. */
     fun release() { activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
 
     inner class Bridge {
         @JavascriptInterface fun getPref(k: String): String = prefs.getString(k, "") ?: ""
         @JavascriptInterface fun setPref(k: String, v: String) { prefs.edit().putString(k, v).apply() }
+        @JavascriptInterface fun fullscreen(on: Boolean) { main.post { setFullscreen(on) } }
         @JavascriptInterface fun pageChanged(i: Int, n: Int) {}
         @JavascriptInterface fun toast(t: String) { main.post { Toast.makeText(context, t, Toast.LENGTH_SHORT).show() } }
         /** The rotate button: switches between landscape and portrait, regardless of the system auto-rotate setting. */

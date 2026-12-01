@@ -47,6 +47,12 @@
   .fab{width:40px;height:40px;border-radius:20px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.3)}
   .fab.on{background:#fff;color:#1C1C1E;border:1px solid var(--line)}
   .fab .ic{width:18px;height:18px}
+  /* Full screen: the slide only. Notes, page pill and the extra buttons step aside; the full-screen button stays to get out. */
+  body.full #notes,body.full #pill,body.full #bNotes{display:none!important}
+  body.full #stage{background:#000}
+  body.full #slideBox{box-shadow:none;border-radius:0}
+  body.full #fabs{opacity:.55}
+  body.full .nav{background:rgba(255,255,255,.22)}
   #msg{position:absolute;z-index:7;left:0;right:0;top:40%;text-align:center;color:var(--text2)}
 </style></head>
 <body>
@@ -64,6 +70,7 @@
   </div>
 </div>
 <div id="fabs">
+  <button class="fab" id="bFull" aria-label="Full screen"><span class="i-max"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3" /> <path d="M21 8V5a2 2 0 0 0-2-2h-3" /> <path d="M3 16v3a2 2 0 0 0 2 2h3" /> <path d="M16 21h3a2 2 0 0 0 2-2v-3" /></svg></span><span class="i-min" style="display:none"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3" /> <path d="M21 8h-3a2 2 0 0 1-2-2V3" /> <path d="M3 16h3a2 2 0 0 1 2 2v3" /> <path d="M16 21v-3a2 2 0 0 1 2-2h3" /></svg></span></button>
   <button class="fab" id="bRotate" aria-label="Rotate"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" /> <path d="M21 3v5h-5" /></svg></button>
   <button class="fab on" id="bNotes" aria-label="Show or hide notes"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h4" /> <path d="M2 10h4" /> <path d="M2 14h4" /> <path d="M2 18h4" /> <rect width="16" height="20" x="4" y="2" rx="2" /> <path d="M9.5 8h5" /> <path d="M9.5 12H16" /> <path d="M9.5 16H14" /></svg></button>
 </div>
