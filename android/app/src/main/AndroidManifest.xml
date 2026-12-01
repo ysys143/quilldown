@@ -34,6 +34,7 @@
                 <data android:pathPattern=".*\\.mdown" />
                 <data android:pathPattern=".*\\.mkd" />
                 <data android:pathPattern=".*\\.txt" />
+                <data android:pathPattern=".*\\.pdf" />
             </intent-filter>
 
             <!-- Open from MIME type (e.g. Share sheets, Gmail, Drive) -->
@@ -44,6 +45,7 @@
                 <data android:mimeType="text/markdown" />
                 <data android:mimeType="text/x-markdown" />
                 <data android:mimeType="text/plain" />
+                <data android:mimeType="application/pdf" />
             </intent-filter>
         </activity>
     </application>

@@ -45,21 +45,29 @@ struct QuilldownApp: App {
             }
             CommandGroup(after: .toolbar) {
                 Button("Zoom In") {
-                    if let wv = WebViewStore.shared.activeWebView {
+                    if let pdf = NSDocumentController.shared.currentDocument as? PDFViewerDocument {
+                        pdf.pdfView.zoomIn(nil)
+                    } else if let wv = WebViewStore.shared.activeWebView {
                         wv.magnification = min(wv.magnification + 0.1, 3.0)
                     }
                 }
                 .keyboardShortcut("+", modifiers: .command)
 
                 Button("Zoom Out") {
-                    if let wv = WebViewStore.shared.activeWebView {
+                    if let pdf = NSDocumentController.shared.currentDocument as? PDFViewerDocument {
+                        pdf.pdfView.zoomOut(nil)
+                    } else if let wv = WebViewStore.shared.activeWebView {
                         wv.magnification = max(wv.magnification - 0.1, 0.5)
                     }
                 }
                 .keyboardShortcut("-", modifiers: .command)
 
                 Button("Actual Size") {
-                    WebViewStore.shared.activeWebView?.magnification = 1.0
+                    if let pdf = NSDocumentController.shared.currentDocument as? PDFViewerDocument {
+                        pdf.pdfView.autoScales = true
+                    } else {
+                        WebViewStore.shared.activeWebView?.magnification = 1.0
+                    }
                 }
                 .keyboardShortcut("0", modifiers: .command)
 

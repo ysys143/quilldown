@@ -32,6 +32,8 @@ import java.util.Locale
 class MainActivity : androidx.activity.ComponentActivity() {
 
     private lateinit var webView: WebView
+    private lateinit var pdfList: android.widget.ListView
+    private lateinit var pdf: PdfViewer
     private lateinit var emptyState: View
     private lateinit var recentList: LinearLayout
     private lateinit var recentHeader: TextView
@@ -52,7 +54,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
                     type = "*/*"
                     putExtra(
                         Intent.EXTRA_MIME_TYPES,
-                        arrayOf("text/markdown", "text/x-markdown", "text/plain", "*/*"),
+                        arrayOf("text/markdown", "text/x-markdown", "text/plain", "application/pdf", "*/*"),
                     )
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
@@ -75,6 +77,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
 
         toolbar = findViewById(R.id.toolbar)
         webView = findViewById(R.id.web_view)
+        pdfList = findViewById(R.id.pdf_list)
+        pdf = PdfViewer(this, pdfList)
         emptyState = findViewById(R.id.empty_state)
         recentList = findViewById(R.id.recent_list)
         recentHeader = findViewById(R.id.recent_header)
@@ -134,6 +138,13 @@ class MainActivity : androidx.activity.ComponentActivity() {
             val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
             runCatching { contentResolver.takePersistableUriPermission(uri, flags) }
         }
+        val (pdfName, pdfSize) = queryNameAndSize(uri)
+        if (pdfName.lowercase().endsWith(".pdf") || contentResolver.getType(uri) == "application/pdf") {
+            openPdf(uri, pdfName, pdfSize)
+            return
+        }
+        pdfList.visibility = View.GONE
+        toolbar.subtitle = null
         val text = runCatching {
             contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
         }.getOrNull()
@@ -154,6 +165,22 @@ class MainActivity : androidx.activity.ComponentActivity() {
         emptyState.visibility = View.GONE
         webView.visibility = View.VISIBLE
         if (pageLoaded) inject(text) else pendingMarkdown = text
+    }
+
+    private fun openPdf(uri: Uri, name: String, size: Long) {
+        pdf.onPage = { cur, total -> toolbar.subtitle = "$cur / $total" }
+        pdf.open(uri) { err ->
+            if (err != null) {
+                android.widget.Toast.makeText(this, err, android.widget.Toast.LENGTH_LONG).show()
+                recent.remove(uri)
+                return@open
+            }
+            recent.add(uri, name, size, "PDF, ${pdf.pageCount} pages")
+            toolbar.title = name
+            emptyState.visibility = View.GONE
+            webView.visibility = View.GONE
+            pdfList.visibility = View.VISIBLE
+        }
     }
 
     private fun queryNameAndSize(uri: Uri): Pair<String, Long> {
