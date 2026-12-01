@@ -143,50 +143,69 @@ class MainActivity : androidx.activity.ComponentActivity() {
     // File handling
     // -----------------------------------------------------------------
 
+    private fun readable(uri: Uri) =
+        runCatching { contentResolver.openInputStream(uri)?.use { true } }.getOrNull() == true
+
+    /**
+     * Opens [uri]. If the original can no longer be read (the grant was only temporary and is gone), falls back to the
+     * private copy made when the file was last opened. Only when neither works is the recent entry dropped.
+     */
     private fun openUri(uri: Uri, persistGrant: Boolean) {
-        if (persistGrant) {
-            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
-            runCatching { contentResolver.takePersistableUriPermission(uri, flags) }
+        // A grant from the picker is persistable. A VIEW intent sometimes offers one too; take it when it does.
+        runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        val entryName = recent.load().firstOrNull { it.uri == uri }?.name
+        val cached = recent.cacheFile(uri)
+        val src = when {
+            readable(uri) -> uri
+            cached.exists() -> Uri.fromFile(cached)
+            else -> null
         }
-        val (pdfName, pdfSize) = queryNameAndSize(uri)
-        if (pdfName.lowercase().endsWith(".pdf") || contentResolver.getType(uri) == "application/pdf") {
-            openPdf(uri, pdfName, pdfSize)
+        if (src == null) {
+            android.widget.Toast.makeText(this, "Cannot open this file any more. Open it again with Open File.", android.widget.Toast.LENGTH_LONG).show()
+            recent.remove(uri)
+            renderEmptyState()
+            return
+        }
+        val fromCopy = src != uri
+        val (qName, qSize) = if (fromCopy) (entryName ?: uri.lastPathSegment.orEmpty()) to cached.length() else queryNameAndSize(uri)
+        val type = if (fromCopy) null else contentResolver.getType(uri)
+        if (qName.lowercase().endsWith(".pdf") || type == "application/pdf") {
+            openPdf(uri, src, qName, qSize)
             return
         }
         pdfWeb.visibility = View.GONE
         toolbar.subtitle = null
         setPdfMenu(false)
         val text = runCatching {
-            contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+            contentResolver.openInputStream(src)?.bufferedReader()?.use { it.readText() }
         }.getOrNull()
         if (text == null) {
-            // Lost permission (e.g. persisted URI no longer valid). Drop from
-            // recents so the user isn't offered a broken entry again.
-            recent.remove(uri)
+            android.widget.Toast.makeText(this, "Could not read this file.", android.widget.Toast.LENGTH_LONG).show()
             renderEmptyState()
             return
         }
 
-        val (name, size) = queryNameAndSize(uri)
-        plainText = name.lowercase().endsWith(".txt") ||
-            (contentResolver.getType(uri) == "text/plain" && !Regex("\\.(md|markdown|mdown|mkd)$", RegexOption.IGNORE_CASE).containsMatchIn(name))
-        recent.add(uri, name, size, makePreview(text))
-        toolbar.title = name
+        plainText = qName.lowercase().endsWith(".txt") ||
+            (type == "text/plain" && !Regex("\\.(md|markdown|mdown|mkd)$", RegexOption.IGNORE_CASE).containsMatchIn(qName))
+        recent.add(uri, qName, qSize, makePreview(text))
+        if (!fromCopy && text.length <= RecentFilesStore.MAX_COPY_BYTES) runCatching { cached.writeText(text) }
+        toolbar.title = qName
 
         emptyState.visibility = View.GONE
         webView.visibility = View.VISIBLE
         if (pageLoaded) inject(text) else pendingMarkdown = text
     }
 
-    private fun openPdf(uri: Uri, name: String, size: Long) {
+    private fun openPdf(uri: Uri, src: Uri, name: String, size: Long) {
         pdf.onPage = { cur, total -> toolbar.subtitle = "$cur / $total" }
-        pdf.open(uri, name) { err ->
+        pdf.open(src, name, key = uri.toString()) { err ->
             if (err != null) {
                 android.widget.Toast.makeText(this, err, android.widget.Toast.LENGTH_LONG).show()
-                recent.remove(uri)
+                renderEmptyState()
                 return@open
             }
             recent.add(uri, name, size, "PDF")
+            if (src == uri) pdf.copyOpenTo(recent.cacheFile(uri))
             toolbar.title = name
             emptyState.visibility = View.GONE
             webView.visibility = View.GONE

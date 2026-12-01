@@ -3,6 +3,7 @@ package com.quilldown.viewer
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
+import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -29,15 +30,24 @@ class RecentFilesStore(context: Context) {
     private val prefs: SharedPreferences =
         context.getSharedPreferences("recent_files", Context.MODE_PRIVATE)
 
+    /**
+     * Private copy of each recently opened file. A file opened from another app (ACTION_VIEW) only carries a
+     * temporary read grant, so after the process dies the original URI can no longer be read. The copy keeps
+     * the recent entry openable instead of letting it disappear.
+     */
+    private val dir = File(context.filesDir, "recent").apply { mkdirs() }
+
+    fun cacheFile(uri: Uri) = File(dir, Integer.toHexString(uri.toString().hashCode()))
+
     fun add(uri: Uri, name: String, size: Long, preview: String) {
         val current = load().filter { it.uri != uri }
-        val updated = (listOf(
-            Entry(uri, name, System.currentTimeMillis(), size, preview)
-        ) + current).take(MAX)
-        save(updated)
+        val all = listOf(Entry(uri, name, System.currentTimeMillis(), size, preview)) + current
+        all.drop(MAX).forEach { cacheFile(it.uri).delete() }
+        save(all.take(MAX))
     }
 
     fun remove(uri: Uri) {
+        cacheFile(uri).delete()
         save(load().filter { it.uri != uri })
     }
 
@@ -76,5 +86,6 @@ class RecentFilesStore(context: Context) {
     companion object {
         private const val KEY = "entries"
         private const val MAX = 20
+        const val MAX_COPY_BYTES = 40L * 1024 * 1024
     }
 }

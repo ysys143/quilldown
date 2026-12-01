@@ -86,7 +86,7 @@ class PdfViewer(private val context: Context, val web: WebView) {
     private fun call(js: String) = web.evaluateJavascript(js, null)
 
     /** Copies [uri] into the cache, then opens it. [done] gets null on success or a message. */
-    fun open(uri: Uri, name: String, done: (String?) -> Unit) {
+    fun open(uri: Uri, name: String, key: String = uri.toString(), done: (String?) -> Unit) {
         currentName = name
         io.execute {
             val ok = runCatching {
@@ -94,9 +94,9 @@ class PdfViewer(private val context: Context, val web: WebView) {
             }.isSuccess
             main.post {
                 if (!ok) { done("Could not open this PDF"); return@post }
-                val key = "k" + uri.toString().hashCode()
-                currentKey = key
-                val js = "QDPdf.open(${JSONObject().put("url", "/doc.pdf?" + System.nanoTime()).put("key", key).put("auto", autoSave)});"
+                val stateKey = "k" + key.hashCode()
+                currentKey = stateKey
+                val js = "QDPdf.open(${JSONObject().put("url", "/doc.pdf?" + System.nanoTime()).put("key", stateKey).put("auto", autoSave)});"
                 if (loaded) call(js) else { pendingOpen = js; web.loadUrl("https://$HOST/viewer.html") }
                 done(null)
             }
@@ -104,6 +104,12 @@ class PdfViewer(private val context: Context, val web: WebView) {
     }
 
     // ---------------------------------------------------------------- save (-qd copy)
+
+    /** Copies the currently open PDF (as read from the source) to [dest], if it is small enough. */
+    fun copyOpenTo(dest: File) {
+        if (docFile.length() > RecentFilesStore.MAX_COPY_BYTES) return
+        io.execute { runCatching { docFile.copyTo(dest, overwrite = true) } }
+    }
 
     fun saveNow() = call("QDPdf.saveNow(true);")
 

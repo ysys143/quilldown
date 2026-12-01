@@ -22,6 +22,8 @@
   .page canvas,.page .hl{position:absolute;left:0;top:0;width:100%;height:100%}
   .ink{pointer-events:none;mix-blend-mode:multiply}
   body.drawing .ink{pointer-events:auto;touch-action:none}
+  /* Drawing tools own single-finger touch. Scrolling and zooming are the Hand tool, or two fingers. */
+  body.drawing #scroller{touch-action:none}
   .hl{pointer-events:none}
   .hl i{position:absolute;background:rgba(255,213,0,.45)}
   .hl i.cur{background:rgba(255,120,0,.55)}

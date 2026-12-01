@@ -139,6 +139,8 @@ const QDPdf = (() => {
     }
   }, { passive: true });
   scroller.addEventListener('touchmove', e => {
+    // With a drawing tool selected one finger draws, so it must never scroll the page.
+    if (tool !== 'hand' && e.touches.length === 1 && e.cancelable) e.preventDefault();
     if (!pinch || e.touches.length !== 2) return;
     e.preventDefault();
     const [a, b] = e.touches;
