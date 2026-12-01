@@ -89,6 +89,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
         toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.action_open -> { pickFile.launch(Unit); true }
+                R.id.action_save_pdf -> { pdf.saveNow(); true }
+                R.id.action_autosave_pdf -> { pdf.autoSave = !pdf.autoSave; item.isChecked = pdf.autoSave; true }
                 R.id.action_share_pdf -> { pdf.shareOriginal(); true }
                 R.id.action_share_marked -> { pdf.shareWithMarkup(); true }
                 R.id.action_text_settings -> {
@@ -125,6 +127,11 @@ class MainActivity : androidx.activity.ComponentActivity() {
 
         renderEmptyState()
         intent?.data?.let { openUri(it, persistGrant = false) }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        if (pdfWeb.visibility == View.VISIBLE) pdf.flush()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -189,6 +196,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
     }
 
     private fun setPdfMenu(on: Boolean) {
+        toolbar.menu.findItem(R.id.action_save_pdf)?.isVisible = on
+        toolbar.menu.findItem(R.id.action_autosave_pdf)?.apply { isVisible = on; isChecked = pdf.autoSave }
         toolbar.menu.findItem(R.id.action_share_pdf)?.isVisible = on
         toolbar.menu.findItem(R.id.action_share_marked)?.isVisible = on
         toolbar.menu.findItem(R.id.action_text_settings)?.isVisible = !on

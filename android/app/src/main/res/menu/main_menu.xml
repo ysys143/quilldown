@@ -10,6 +10,17 @@
         android:title="@string/text_settings"
         android:showAsAction="never" />
     <item
+        android:id="@+id/action_save_pdf"
+        android:title="@string/save_pdf"
+        android:showAsAction="never"
+        android:visible="false" />
+    <item
+        android:id="@+id/action_autosave_pdf"
+        android:title="@string/autosave_pdf"
+        android:checkable="true"
+        android:showAsAction="never"
+        android:visible="false" />
+    <item
         android:id="@+id/action_share_pdf"
         android:title="@string/share_pdf"
         android:showAsAction="never"

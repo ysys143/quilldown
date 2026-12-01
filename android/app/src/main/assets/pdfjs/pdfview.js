@@ -4,7 +4,7 @@ const QDPdf = (() => {
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdfjs/pdf.worker.min.js';
   const $ = id => document.getElementById(id);
   const scroller = $('scroller'), docEl = $('doc'), bars = $('bars');
-  const bridge = window.QD || { loadState: () => '', saveState() {}, pageChanged() {}, exportPage() {}, exportDone() {}, toast() {} };
+  const bridge = window.QD || { loadState: () => '', saveState() {}, pageChanged() {}, exportPage() {}, exportDone() {}, toast() {}, saveBegin() {}, saveChunk() {}, saveEnd() {} };
   const DPR = Math.min(window.devicePixelRatio || 1, 2.5);
   const MAX_CANVAS_W = 3000;
 
@@ -12,6 +12,7 @@ const QDPdf = (() => {
   let state = { bookmarks: [], ann: {} };
   let tool = 'hand', color = '#000000';
   let undo = [], saveTimer = null, zoomTimer = null;
+  let docUrl = '', auto = false, dirty = false, saving = false, again = false, autoTimer = null, worker = null, jobId = 0;
   let searchToken = 0, matches = [], matchIdx = -1;
   const textCache = {};
 
@@ -32,7 +33,7 @@ const QDPdf = (() => {
   // ---------------------------------------------------------------- open
 
   async function open(opts) {
-    key = opts.key || '';
+    key = opts.key || ''; docUrl = opts.url || ''; auto = !!opts.auto; dirty = false; again = false; clearTimeout(autoTimer);
     state = { bookmarks: [], ann: {} };
     try { const s = JSON.parse(bridge.loadState(key) || '{}'); state = { bookmarks: s.bookmarks || [], ann: s.ann || {} }; } catch (e) {}
     undo = []; updateUndo();
@@ -60,7 +61,7 @@ const QDPdf = (() => {
       io.observe(div);
       if (i === 0) layout();
     }
-    attachDrawing();
+    attachDrawing(); updateSaveBtn();
     bridge.pageChanged(1, pdf.numPages);
     updateMark();
     return true;
@@ -211,8 +212,8 @@ const QDPdf = (() => {
       });
       const end = e => {
         if (!stroke || stroke.pg !== pg) return;
-        if (stroke.erasing) { if (stroke.removed.length) { undo.push({ k: 'erase', i, items: stroke.removed }); updateUndo(); save(); } }
-        else { (state.ann[i] = state.ann[i] || []).push(stroke.s); undo.push({ k: 'add', i, s: stroke.s }); updateUndo(); save(); }
+        if (stroke.erasing) { if (stroke.removed.length) { undo.push({ k: 'erase', i, items: stroke.removed }); updateUndo(); annChanged(); } }
+        else { (state.ann[i] = state.ann[i] || []).push(stroke.s); undo.push({ k: 'add', i, s: stroke.s }); updateUndo(); annChanged(); }
         stroke = null;
       };
       c.addEventListener('pointerup', end);
@@ -238,7 +239,7 @@ const QDPdf = (() => {
     const list = state.ann[a.i] = state.ann[a.i] || [];
     if (a.k === 'add') { const k = list.indexOf(a.s); if (k >= 0) list.splice(k, 1); }
     else { for (const it of a.items.slice().reverse()) list.splice(Math.min(it.k, list.length), 0, it.s); }
-    drawInk(pages[a.i]); updateUndo(); save();
+    drawInk(pages[a.i]); updateUndo(); annChanged();
   }
   function updateUndo() { $('bUndo').disabled = undo.length === 0; }
 
@@ -382,6 +383,104 @@ const QDPdf = (() => {
     bridge.exportDone();
   }
 
+
+  // ---------------------------------------------------------------- save into a PDF copy (-qd)
+  // Strokes are drawn on the overlay immediately and never touch the PDF while drawing. Saving builds a copy of the
+  // original PDF with the strokes added as Ink annotations. The work runs in a Web Worker, so drawing stays smooth.
+
+  function annChanged() { save(); dirty = true; updateSaveBtn(); if (auto) scheduleAuto(); }
+
+  function scheduleAuto(ms) {
+    clearTimeout(autoTimer);
+    autoTimer = setTimeout(() => {
+      if (stroke || pinch) { scheduleAuto(1500); return; } // never save in the middle of a gesture
+      saveNow(false);
+    }, ms || 4000);
+  }
+
+  function updateSaveBtn() {
+    const b = $('bSave'); if (!b) return;
+    b.textContent = saving ? 'Saving...' : dirty ? 'Save *' : 'Save';
+    b.classList.toggle('on', dirty && !saving);
+  }
+
+  function setAuto(on) {
+    auto = !!on;
+    if (!auto) clearTimeout(autoTimer); else if (dirty) scheduleAuto(1500);
+  }
+
+  function strokesForSave() {
+    const out = {};
+    pages.forEach((pg, i) => {
+      const list = state.ann[i];
+      if (!list || !list.length) return;
+      const vp = pg.vp;
+      out[i] = list.map(s => {
+        const p = [];
+        for (const q of s.p) { const r = vp.convertToPdfPoint(q[0] * vp.width, q[1] * vp.height); p.push(r[0], r[1]); }
+        return { t: s.t, c: s.c, a: ALPHA[s.t], w: s.w * vp.width, cap: s.t === 'hl' ? 0 : 1, p };
+      });
+    });
+    return out;
+  }
+
+  function getWorker() {
+    if (worker) return worker;
+    worker = new Worker('pdfjs/savework.js');
+    return worker;
+  }
+
+  async function saveNow(manual) {
+    if (!pdf) return;
+    if (saving) { again = true; return; }
+    if (manual && !hasMarkup()) { bridge.toast('Nothing to save yet'); return; }
+    saving = true; dirty = false; updateSaveBtn();
+    const id = ++jobId;
+    try {
+      const bytes = await (await fetch(docUrl)).arrayBuffer();
+      const out = await new Promise((resolve, reject) => {
+        const w = getWorker();
+        w.onmessage = e => { if (e.data.id !== id) return; e.data.error ? reject(new Error(e.data.error)) : resolve(e.data.bytes); };
+        w.onerror = e => reject(new Error(e.message || 'worker'));
+        w.postMessage({ id, bytes, pages: strokesForSave() }, [bytes]);
+      });
+      await sendBytes(out, manual);
+    } catch (e) {
+      dirty = true;
+      bridge.toast(String(e.message) === 'encrypted' ? 'Password-protected PDF: cannot save markup into it' : 'Save failed: ' + e.message);
+      if (String(e.message) === 'encrypted') { auto = false; clearTimeout(autoTimer); }
+      saving = false; updateSaveBtn();
+    }
+  }
+
+  function sendBytes(buf, manual) {
+    return new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onerror = () => reject(new Error('read'));
+      fr.onload = () => {
+        const b64 = String(fr.result).split(',')[1] || '';
+        const STEP = 262144; let pos = 0;
+        bridge.saveBegin();
+        (function next() {
+          if (pos >= b64.length) { bridge.saveEnd(!!manual); resolve(); return; }
+          bridge.saveChunk(b64.slice(pos, pos + STEP)); pos += STEP;
+          setTimeout(next, 0);
+        })();
+      };
+      fr.readAsDataURL(new Blob([buf]));
+    });
+  }
+
+  // Called by the app after it wrote the file.
+  function saveResult(ok) {
+    saving = false;
+    if (!ok) dirty = true;
+    updateSaveBtn();
+    if ((again || dirty) && auto && ok) { again = false; scheduleAuto(1500); } else again = false;
+  }
+
+  function flush() { if (auto && dirty && !saving) { clearTimeout(autoTimer); saveNow(false); } }
+
   function hasMarkup() { return Object.values(state.ann).some(l => l && l.length); }
 
   // ---------------------------------------------------------------- wiring
@@ -398,9 +497,10 @@ const QDPdf = (() => {
   $('bMark').onclick = toggleMark;
   $('bList').onclick = showList;
   $('bUndo').onclick = doUndo;
+  $('bSave').onclick = () => saveNow(true);
   document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
   setTool('hand');
   layout();
 
-  return { open, exportFlat, hasMarkup, goTo, search };
+  return { open, exportFlat, hasMarkup, goTo, search, setAuto, saveNow, saveResult, flush };
 })();

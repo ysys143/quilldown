@@ -7,6 +7,10 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
+import android.provider.MediaStore
+import android.content.ContentValues
+import android.os.Build
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.util.Base64
@@ -37,6 +41,14 @@ class PdfViewer(private val context: Context, val web: WebView) {
     private var pendingOpen: String? = null
     private var currentName = "document.pdf"
     private var flat: PdfDocument? = null
+    private var currentKey = ""
+    private var saveOut: java.io.OutputStream? = null
+    private val saveTmp = File(context.cacheDir, "save.tmp")
+
+    /** When on, markup is saved into the "-qd" copy in the background a few seconds after the last change. */
+    var autoSave: Boolean
+        get() = prefs.getBoolean("auto_save", false)
+        set(v) { prefs.edit().putBoolean("auto_save", v).apply(); call("QDPdf.setAuto($v);") }
 
     var onPage: ((current: Int, total: Int) -> Unit)? = null
     var pageCount = 0
@@ -83,11 +95,59 @@ class PdfViewer(private val context: Context, val web: WebView) {
             main.post {
                 if (!ok) { done("Could not open this PDF"); return@post }
                 val key = "k" + uri.toString().hashCode()
-                val js = "QDPdf.open(${JSONObject().put("url", "/doc.pdf?" + System.nanoTime()).put("key", key)});"
+                currentKey = key
+                val js = "QDPdf.open(${JSONObject().put("url", "/doc.pdf?" + System.nanoTime()).put("key", key).put("auto", autoSave)});"
                 if (loaded) call(js) else { pendingOpen = js; web.loadUrl("https://$HOST/viewer.html") }
                 done(null)
             }
         }
+    }
+
+    // ---------------------------------------------------------------- save (-qd copy)
+
+    fun saveNow() = call("QDPdf.saveNow(true);")
+
+    /** Called when the app goes to the background: pushes out a pending automatic save. */
+    fun flush() = call("QDPdf.flush();")
+
+    private fun copyName(): String {
+        val base = currentName.removeSuffix(".pdf").removeSuffix(".PDF")
+        val safe = base.replace(Regex("[\\\\/:*?\"<>|]"), "_").ifEmpty { "document" }
+        return if (safe.endsWith("-qd")) "$safe.pdf" else "$safe-qd.pdf"
+    }
+
+    /** Writes the finished temp file to Downloads/Quilldown/<name>-qd.pdf, reusing the same entry on every save. */
+    private fun writeCopy(): String? {
+        val name = copyName()
+        if (Build.VERSION.SDK_INT < 29) {
+            val dir = File(context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS), "Quilldown").apply { mkdirs() }
+            val f = File(dir, name)
+            saveTmp.copyTo(f, overwrite = true)
+            return f.absolutePath
+        }
+        val res = context.contentResolver
+        val rel = Environment.DIRECTORY_DOWNLOADS + "/Quilldown/"
+        val pref = "qdcopy_$currentKey"
+        var uri: Uri? = prefs.getString(pref, null)?.let { Uri.parse(it) }
+        if (uri != null && res.query(uri, arrayOf(MediaStore.MediaColumns._ID), null, null, null)?.use { it.count } != 1) uri = null
+        if (uri == null) {
+            res.query(MediaStore.Downloads.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.MediaColumns._ID),
+                "${MediaStore.MediaColumns.DISPLAY_NAME}=? AND ${MediaStore.MediaColumns.RELATIVE_PATH}=?", arrayOf(name, rel), null)?.use {
+                if (it.moveToFirst()) uri = android.content.ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, it.getLong(0))
+            }
+        }
+        if (uri == null) {
+            val v = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, rel)
+            }
+            uri = res.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v)
+        }
+        val target = uri ?: return null
+        prefs.edit().putString(pref, target.toString()).apply()
+        res.openOutputStream(target, "wt")!!.use { o -> saveTmp.inputStream().use { it.copyTo(o) } }
+        return "Download/Quilldown/$name"
     }
 
     // ---------------------------------------------------------------- share
@@ -129,6 +189,24 @@ class PdfViewer(private val context: Context, val web: WebView) {
         @JavascriptInterface fun saveState(key: String, json: String) { prefs.edit().putString(key, json).apply() }
         @JavascriptInterface fun pageChanged(cur: Int, total: Int) { pageCount = total; main.post { onPage?.invoke(cur, total) } }
         @JavascriptInterface fun toast(t: String) { this@PdfViewer.toast(t) }
+
+        @JavascriptInterface fun saveBegin() { runCatching { saveOut?.close() }; saveOut = runCatching { saveTmp.outputStream() }.getOrNull() }
+        @JavascriptInterface fun saveChunk(b64: String) {
+            val o = saveOut ?: return
+            runCatching { o.write(Base64.decode(b64, Base64.DEFAULT)) }.onFailure { runCatching { o.close() }; saveOut = null }
+        }
+        @JavascriptInterface fun saveEnd(manual: Boolean) {
+            val ok0 = saveOut != null
+            runCatching { saveOut?.close() }; saveOut = null
+            io.execute {
+                val where = if (ok0) runCatching { writeCopy() }.getOrNull() else null
+                main.post {
+                    call("QDPdf.saveResult(${where != null});")
+                    if (manual) toast(if (where != null) "Saved: $where" else "Could not save the copy")
+                    else if (where == null) toast("Auto-save failed")
+                }
+            }
+        }
 
         @JavascriptInterface fun exportPage(index: Int, total: Int, jpegBase64: String, w: Int, h: Int) {
             val doc = flat ?: return
