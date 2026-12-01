@@ -151,6 +151,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
     @Suppress("OVERRIDE_DEPRECATION")
     override fun onBackPressed() {
         if (::slides.isInitialized && slides.fullscreen) { slides.exitFullscreen(); return }
+        // From a document, Back goes to the Recent list; from the list it leaves the app.
+        if (docKind != "home") { showHome(); return }
         @Suppress("DEPRECATION")
         super.onBackPressed()
     }
@@ -181,6 +183,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
     // -----------------------------------------------------------------
 
     private var docKind = "home"
+    private var barFg = 0 // current top-bar icon color, set by applyBars
     private var currentIsTxt = false
     private var currentText = ""
     private val chrome by lazy { getSharedPreferences("chrome", MODE_PRIVATE) }
@@ -189,6 +192,21 @@ class MainActivity : androidx.activity.ComponentActivity() {
     private val gearDocked get() = chrome.getBoolean("docked", false)
 
     private fun setKind(kind: String) { docKind = kind; applyChrome() }
+
+    /** Closes the open document and shows the Recent list. */
+    private fun showHome() {
+        if (slides.fullscreen) slides.exitFullscreen()
+        if (pdfWeb.visibility == View.VISIBLE) pdf.flush()
+        webView.visibility = View.GONE
+        pdfWeb.visibility = View.GONE
+        slidesWeb.visibility = View.GONE
+        slides.release()
+        requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        emptyState.visibility = View.VISIBLE
+        toolbar.title = getString(R.string.app_name)
+        toolbar.subtitle = null
+        renderEmptyState()
+    }
 
     /**
      * Where each button lives. Home: settings sits in the top bar. Documents: settings, rotate and (PDF) bookmark float at
@@ -199,6 +217,10 @@ class MainActivity : androidx.activity.ComponentActivity() {
         if (!::toolbar.isInitialized) return
         val open = docKind != "home"
         val fs = docKind == "slides" && slides.fullscreen
+        // A back arrow on documents returns to the Recent list.
+        toolbar.navigationIcon = if (open) getDrawable(R.drawable.ic_arrow_left)?.mutate() else null
+        if (barFg != 0) toolbar.navigationIcon?.setTint(barFg)
+        toolbar.setNavigationOnClickListener { showHome() }
         val inBar = docKind == "home" || buttonsHidden || gearDocked
         toolbar.menu.findItem(R.id.action_settings)?.isVisible = inBar && !fs
         val gear = findViewById<View>(R.id.fab_settings)
@@ -325,13 +347,13 @@ class MainActivity : androidx.activity.ComponentActivity() {
                 prefs.edit().putBoolean("txt_markdown", !prefs.getBoolean("txt_markdown", false)).apply()
                 plainText = currentIsTxt && !prefs.getBoolean("txt_markdown", false)
                 if (pageLoaded) inject(currentText)
-                applyBars(if (plainText) plainStyle.pageBackground() else null)
+                applyBars(plainStyle.pageBackground())
             }
         }
-        if (docKind == "text" && plainText) row("Text file settings") {
+        if (docKind == "text") row("Text and background settings") {
             plainStyle.showDialog(this) {
                 if (pageLoaded) webView.evaluateJavascript("setPlainStyle(${plainStyle.json()});", null)
-                applyBars(if (plainText) plainStyle.pageBackground() else null)
+                applyBars(plainStyle.pageBackground())
             }
         }
         if (docKind == "pdf") {
@@ -393,6 +415,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
         toolbar.setBackgroundColor(bg)
         toolbar.setTitleTextColor(fg)
         toolbar.setSubtitleTextColor(fg2)
+        barFg = fg
+        toolbar.navigationIcon?.mutate()?.setTint(fg)
         toolbar.overflowIcon?.mutate()?.setTint(fg2)
         for (i in 0 until toolbar.menu.size()) toolbar.menu.getItem(i).icon?.mutate()?.setTint(fg2)
         window.statusBarColor = bg
@@ -472,7 +496,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
         recent.add(uri, qName, qSize, makePreview(text))
         if (!fromCopy && text.length <= RecentFilesStore.MAX_COPY_BYTES) runCatching { cached.writeText(text) }
         toolbar.title = qName
-        applyBars(if (plainText) plainStyle.pageBackground() else null)
+        applyBars(plainStyle.pageBackground())
         setKind("text")
 
         emptyState.visibility = View.GONE

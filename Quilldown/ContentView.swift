@@ -51,7 +51,7 @@ struct ContentView: View {
         }
         .frame(minWidth: 900, minHeight: 600)
         .background(QD.bg)
-        .background(WindowTint(hex: isPlainText ? windowBackgroundHex : nil))
+        .background(WindowTint(hex: windowBackgroundHex))
         .onAppear {
             tocItems = isPlainText ? [] : parseTableOfContents(from: document.text)
         }

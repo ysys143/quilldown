@@ -116,7 +116,7 @@ class PlainTextStyle(context: Context) {
             this.text = text; textSize = 13f; setPadding(0, px(14), 0, px(4)); setTextColor(context.getColor(R.color.qd_text2))
         }
         root.addView(TextView(context).apply {
-            text = "Applies to text files (.txt) only. Markdown documents are not affected."
+            text = "Background, text color and font apply to text and Markdown. Size and line spacing apply to text files, and to Markdown once you change them."
             textSize = 12f; setTextColor(context.getColor(R.color.qd_text2))
         })
 
@@ -216,7 +216,7 @@ class PlainTextStyle(context: Context) {
         root.addView(reset, LinearLayout.LayoutParams(-2, -2).apply { topMargin = px(16) })
 
         AlertDialog.Builder(context, R.style.QDDialog)
-            .setTitle("Text file settings")
+            .setTitle("Text and background settings")
             .setView(ScrollView(context).apply { addView(root) })
             .setPositiveButton("Done", null)
             .show()

@@ -382,19 +382,38 @@
         // .markdown-body article, so it inherits the markdown font, size, line
         // height and colors. Only white-space differs (keep breaks/indentation).
         // User overrides (font, size, line height, background) come from
-        // setPlainStyle() and apply to plain text only.
+        // setPlainStyle() and apply to plain text and Markdown.
         let _plainActive = false;
         let _plainStyle = {};
 
         function applyPlainStyle() {
             const el = document.getElementById('content');
-            const st = _plainActive ? _plainStyle : {};
+            // Background, text color and font apply to Markdown too. Size and line height are text-file defaults (14px, 1.5),
+            // so for Markdown they apply only when the user moved them away from those defaults.
+            const st = _plainStyle;
+            const sizeChanged = st.size && st.size !== 14, lineChanged = st.lineHeight && st.lineHeight !== 1.5;
             el.style.fontFamily = st.font || '';
-            el.style.fontSize = st.size ? st.size + 'px' : '';
-            el.style.lineHeight = st.lineHeight ? String(st.lineHeight) : '';
+            el.style.fontSize = (_plainActive || sizeChanged) && st.size ? st.size + 'px' : '';
+            el.style.lineHeight = (_plainActive || lineChanged) && st.lineHeight ? String(st.lineHeight) : '';
             el.style.color = st.color || '';
             el.style.backgroundColor = st.bg || '';
             document.body.style.background = st.bg || '';
+            // Code blocks, table headers, quotes and rules use theme colors. Derive them from the chosen background, so a dark
+            // custom background does not leave light boxes with light text on it.
+            const root = document.documentElement.style;
+            const keys = ['--qd-bg', '--qd-surface', '--qd-surface2', '--qd-line', '--qd-text', '--qd-text2'];
+            const m = /^#?([0-9a-f]{6})$/i.exec(st.bg || '');
+            if (m) {
+                const n = parseInt(m[1], 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+                const dark = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 < 0.5;
+                const tint = dark ? '255,255,255' : '0,0,0';
+                root.setProperty('--qd-bg', st.bg);
+                root.setProperty('--qd-surface', `rgba(${tint},${dark ? .06 : .04})`);
+                root.setProperty('--qd-surface2', `rgba(${tint},${dark ? .10 : .06})`);
+                root.setProperty('--qd-line', `rgba(${tint},${dark ? .18 : .14})`);
+                root.setProperty('--qd-text', st.color || (dark ? '#e6e6e6' : '#1c1c1e'));
+                root.setProperty('--qd-text2', `rgba(${tint},${dark ? .6 : .55})`);
+            } else keys.forEach(k => root.removeProperty(k));
             // The page behind a short document must follow the chosen background too, not only the body box.
             document.documentElement.style.background = st.bg || '';
         }
