@@ -101,37 +101,13 @@ class MainActivity : androidx.activity.ComponentActivity() {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
         })
-        toolbar.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
-                R.id.action_open -> { pickFile.launch(Unit); true }
-                R.id.action_follow_dark -> {
-                    val prefs = getSharedPreferences("app_theme", MODE_PRIVATE)
-                    prefs.edit().putBoolean("follow_dark", !prefs.getBoolean("follow_dark", false)).apply()
-                    recreate(); true
-                }
-                R.id.action_search -> {
-                    val f = findViewById<android.widget.EditText>(R.id.filter_input)
-                    if (f.visibility == View.VISIBLE) { f.setText(""); f.visibility = View.GONE }
-                    else {
-                        f.visibility = View.VISIBLE; f.requestFocus()
-                        (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).showSoftInput(f, 0)
-                    }
-                    true
-                }
-                R.id.action_save_pdf -> { pdf.saveNow(); true }
-                R.id.action_autosave_pdf -> { pdf.autoSave = !pdf.autoSave; item.isChecked = pdf.autoSave; true }
-                R.id.action_share_pdf -> { pdf.shareOriginal(); true }
-                R.id.action_share_marked -> { pdf.shareWithMarkup(); true }
-                R.id.action_text_settings -> {
-                    plainStyle.showDialog(this) {
-                        if (pageLoaded) webView.evaluateJavascript("setPlainStyle(${plainStyle.json()});", null)
-                        applyBars(if (plainText) plainStyle.pageBackground() else null)
-                    }
-                    true
-                }
-                else -> false
-            }
-        }
+        toolbar.setOnMenuItemClickListener(::onMenu)
+        val settingsFab = findViewById<View>(R.id.fab_settings)
+        settingsFab.setOnClickListener { showSettingsMenu(it) }
+        val markFab = findViewById<android.widget.ImageView>(R.id.fab_bookmark)
+        markFab.setOnClickListener { pdf.toggleBookmark() }
+        markFab.setOnLongClickListener { pdf.showBookmarks(); true }
+        pdf.onMark = { on -> markFab.setImageResource(if (on) R.drawable.ic_bookmark_fill else R.drawable.ic_bookmark) }
         setPdfMenu(false)
         applyBars(null)
         findViewById<View>(R.id.open_button).setOnClickListener { pickFile.launch(Unit) }
@@ -165,6 +141,58 @@ class MainActivity : androidx.activity.ComponentActivity() {
     override fun onPause() {
         super.onPause()
         if (pdfWeb.visibility == View.VISIBLE) pdf.flush()
+    }
+
+    private fun onMenu(item: android.view.MenuItem): Boolean {
+        return when (item.itemId) {
+            R.id.action_open -> { pickFile.launch(Unit); true }
+            R.id.action_follow_dark -> {
+                val prefs = getSharedPreferences("app_theme", MODE_PRIVATE)
+                prefs.edit().putBoolean("follow_dark", !prefs.getBoolean("follow_dark", false)).apply()
+                recreate(); true
+            }
+            R.id.action_search -> {
+                val f = findViewById<android.widget.EditText>(R.id.filter_input)
+                if (f.visibility == View.VISIBLE) { f.setText(""); f.visibility = View.GONE }
+                else {
+                    f.visibility = View.VISIBLE; f.requestFocus()
+                    (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).showSoftInput(f, 0)
+                }
+                true
+            }
+            R.id.action_save_pdf -> { pdf.saveNow(); true }
+            R.id.action_autosave_pdf -> { pdf.autoSave = !pdf.autoSave; item.isChecked = pdf.autoSave; true }
+            R.id.action_share_pdf -> { pdf.shareOriginal(); true }
+            R.id.action_share_marked -> { pdf.shareWithMarkup(); true }
+            R.id.action_text_settings -> {
+                plainStyle.showDialog(this) {
+                    if (pageLoaded) webView.evaluateJavascript("setPlainStyle(${plainStyle.json()});", null)
+                    applyBars(if (plainText) plainStyle.pageBackground() else null)
+                }
+                true
+            }
+            else -> false
+        }
+    }
+
+    /** The same actions as the toolbar overflow menu, but under the thumb. */
+    private fun showSettingsMenu(anchor: View) {
+        val popup = android.widget.PopupMenu(this, anchor, android.view.Gravity.END)
+        popup.menuInflater.inflate(R.menu.main_menu, popup.menu)
+        for (i in 0 until popup.menu.size()) {
+            val m = popup.menu.getItem(i)
+            val src = toolbar.menu.findItem(m.itemId)
+            m.isVisible = src?.isVisible == true && m.itemId != R.id.action_search
+            m.isChecked = src?.isChecked == true
+        }
+        popup.setOnMenuItemClickListener { onMenu(it) }
+        popup.show()
+    }
+
+    /** Lower-right buttons exist only while a document is open: settings for every document, bookmark for PDFs. */
+    private fun updateFabs(documentOpen: Boolean, pdfOpen: Boolean = false) {
+        findViewById<View>(R.id.fab_settings).visibility = if (documentOpen) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.fab_bookmark).visibility = if (pdfOpen) View.VISIBLE else View.GONE
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -264,6 +292,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
         if (!fromCopy && text.length <= RecentFilesStore.MAX_COPY_BYTES) runCatching { cached.writeText(text) }
         toolbar.title = qName
         applyBars(if (plainText) plainStyle.pageBackground() else null)
+        updateFabs(true)
 
         emptyState.visibility = View.GONE
         toolbar.menu.findItem(R.id.action_search)?.isVisible = false
@@ -290,6 +319,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
             if (src == uri) pdf.copyOpenTo(recent.cacheFile(uri))
             toolbar.title = name
             applyBars(null)
+            updateFabs(true, true)
             emptyState.visibility = View.GONE
         toolbar.menu.findItem(R.id.action_search)?.isVisible = false
             webView.visibility = View.GONE
@@ -351,6 +381,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
     private fun renderEmptyState() {
         toolbar.menu.findItem(R.id.action_search)?.isVisible = true
         applyBars(null)
+        updateFabs(false)
         val q = findViewById<android.widget.EditText>(R.id.filter_input).text.toString().trim().lowercase()
         val entries = recent.load().filter { q.isEmpty() || it.name.lowercase().contains(q) }
         recentList.removeAllViews()

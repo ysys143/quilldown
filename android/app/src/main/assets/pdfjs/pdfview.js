@@ -4,7 +4,7 @@ const QDPdf = (() => {
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdfjs/pdf.worker.min.js';
   const $ = id => document.getElementById(id);
   const scroller = $('scroller'), docEl = $('doc'), bars = $('bars');
-  const bridge = window.QD || { loadState: () => '', saveState() {}, pageChanged() {}, exportPage() {}, exportDone() {}, toast() {}, saveBegin() {}, saveChunk() {}, saveEnd() {} };
+  const bridge = window.QD || { loadState: () => '', saveState() {}, pageChanged() {}, exportPage() {}, exportDone() {}, toast() {}, markState() {}, saveBegin() {}, saveChunk() {}, saveEnd() {} };
   const DPR = Math.min(window.devicePixelRatio || 1, 2.5);
   const MAX_CANVAS_W = 3000;
 
@@ -292,7 +292,7 @@ const QDPdf = (() => {
     if (!(n >= 1 && n <= pages.length)) { $('pn').value = String(cur + 1); return; }
     scroller.scrollTop = pages[n - 1].div.offsetTop - 4;
   }
-  function updateMark() { $('bMark').classList.toggle('on', state.bookmarks.includes(cur)); }
+  function updateMark() { const on = state.bookmarks.includes(cur); const b = $('bMark'); if (b) b.classList.toggle('on', on); bridge.markState(on); }
   function toggleMark() {
     const i = state.bookmarks.indexOf(cur);
     if (i >= 0) state.bookmarks.splice(i, 1); else state.bookmarks = [...state.bookmarks, cur].sort((a, b) => a - b);
@@ -529,7 +529,7 @@ const QDPdf = (() => {
   $('q').addEventListener('keydown', e => { if (e.key === 'Enter') { if (matches.length) showMatch(matchIdx + 1); else search($('q').value); } });
   $('pn').addEventListener('keydown', e => { if (e.key === 'Enter') { goTo($('pn').value); $('pn').blur(); } });
   $('pn').addEventListener('focus', e => e.target.select());
-  $('bMark').onclick = toggleMark;
+  if ($('bMark')) $('bMark').onclick = toggleMark;
   $('bList').onclick = showList;
   $('bUndo').onclick = doUndo;
   $('bSave').onclick = () => saveNow(true);
@@ -537,5 +537,5 @@ const QDPdf = (() => {
   setTool('hand');
   layout();
 
-  return { open, exportFlat, hasMarkup, goTo, search, setAuto, saveNow, saveResult, flush };
+  return { open, exportFlat, hasMarkup, goTo, search, setAuto, saveNow, saveResult, flush, toggleMark, showList };
 })();

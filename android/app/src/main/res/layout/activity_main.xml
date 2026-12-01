@@ -32,6 +32,34 @@
             android:layout_height="match_parent"
             android:visibility="gone" />
 
+        <!-- Thumb-reach buttons, lower right. Shown only while a document is open. -->
+        <ImageView
+            android:id="@+id/fab_bookmark"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="68dp"
+            android:background="@drawable/bg_fab"
+            android:contentDescription="@string/bookmark_page"
+            android:elevation="6dp"
+            android:padding="10dp"
+            android:src="@drawable/ic_bookmark"
+            android:visibility="gone" />
+
+        <ImageView
+            android:id="@+id/fab_settings"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="bottom|end"
+            android:layout_margin="16dp"
+            android:background="@drawable/bg_fab"
+            android:contentDescription="@string/settings"
+            android:elevation="6dp"
+            android:padding="10dp"
+            android:src="@drawable/ic_settings"
+            android:visibility="gone" />
+
         <FrameLayout
             android:id="@+id/empty_state"
             android:layout_width="match_parent"

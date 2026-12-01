@@ -51,6 +51,8 @@ class PdfViewer(private val context: Context, val web: WebView) {
         set(v) { prefs.edit().putBoolean("auto_save", v).apply(); call("QDPdf.setAuto($v);") }
 
     var onPage: ((current: Int, total: Int) -> Unit)? = null
+    /** Called with true when the page now in view is bookmarked. */
+    var onMark: ((Boolean) -> Unit)? = null
     var pageCount = 0
         private set
 
@@ -112,6 +114,8 @@ class PdfViewer(private val context: Context, val web: WebView) {
     }
 
     fun saveNow() = call("QDPdf.saveNow(true);")
+    fun toggleBookmark() = call("QDPdf.toggleMark();")
+    fun showBookmarks() = call("QDPdf.showList();")
 
     /** Called when the app goes to the background: pushes out a pending automatic save. */
     fun flush() = call("QDPdf.flush();")
@@ -194,6 +198,7 @@ class PdfViewer(private val context: Context, val web: WebView) {
         @JavascriptInterface fun loadState(key: String): String = prefs.getString(key, "") ?: ""
         @JavascriptInterface fun saveState(key: String, json: String) { prefs.edit().putString(key, json).apply() }
         @JavascriptInterface fun pageChanged(cur: Int, total: Int) { pageCount = total; main.post { onPage?.invoke(cur, total) } }
+        @JavascriptInterface fun markState(on: Boolean) { main.post { onMark?.invoke(on) } }
         @JavascriptInterface fun toast(t: String) { this@PdfViewer.toast(t) }
 
         @JavascriptInterface fun saveBegin() { runCatching { saveOut?.close() }; saveOut = runCatching { saveTmp.outputStream() }.getOrNull() }
