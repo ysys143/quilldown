@@ -74,6 +74,7 @@ android {
 }
 
 dependencies {
+    testImplementation("junit:junit:4.13.2")
     // ComponentActivity gives us `registerForActivityResult(...)` for the
     // system file picker (Storage Access Framework).
     implementation("androidx.activity:activity-ktx:1.9.3")

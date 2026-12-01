@@ -51,6 +51,14 @@ class RecentFilesStore(context: Context) {
         save(load().filter { it.uri != uri })
     }
 
+    /** After a rename: same entry under its new address and name. The private copy follows the address. */
+    fun replace(old: Uri, new: Uri, name: String) {
+        val all = load()
+        if (all.none { it.uri == old }) return
+        if (new != old) cacheFile(old).let { if (it.exists()) it.renameTo(cacheFile(new)) }
+        save(all.map { if (it.uri == old) it.copy(uri = new, name = name) else it })
+    }
+
     fun load(): List<Entry> {
         val raw = prefs.getString(KEY, null) ?: return emptyList()
         return runCatching {

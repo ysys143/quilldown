@@ -60,7 +60,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
                         Intent.EXTRA_MIME_TYPES,
                         arrayOf("text/markdown", "text/x-markdown", "text/plain", "application/pdf", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/vnd.ms-powerpoint", "application/x-hwp", "application/haansofthwp", "application/vnd.hancom.hwp", "application/hwp+zip", "*/*"),
                     )
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    // Write access too, so a picked file can be renamed or deleted from the Recent list.
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
                     addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
                 }
             }
@@ -555,7 +556,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
 
     private fun openUriNow(uri: Uri, persistGrant: Boolean) {
         // A grant from the picker is persistable. A VIEW intent sometimes offers one too; take it when it does.
-        runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+            .recoverCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         val entryName = recent.load().firstOrNull { it.uri == uri }?.name
         val cached = recent.cacheFile(uri)
         val src = when {
@@ -783,8 +785,107 @@ class MainActivity : androidx.activity.ComponentActivity() {
             icon.imageTintList = android.content.res.ColorStateList.valueOf(getColor(color))
             row.findViewById<TextView>(R.id.item_meta).text = if (entry.size > 0) humanSize(entry.size) else ""
             row.setOnClickListener { openUri(entry.uri, persistGrant = false) }
+            row.setOnLongClickListener {
+                it.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                showEntryActions(entry)
+                true
+            }
             recentList.addView(row)
         }
+    }
+
+    // ---------------------------------------------------------------- Recent list: long press -> share / rename / delete
+
+    private fun showEntryActions(entry: RecentFilesStore.Entry) {
+        val dlg = android.app.Dialog(this, R.style.QDDialog)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_sheet)
+            setPadding(0, (8 * dp).toInt(), 0, (12 * dp).toInt())
+        }
+        root.addView(TextView(this).apply {
+            text = entry.name; textSize = 13f; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
+            setTextColor(getColor(R.color.qd_text2)); setPadding((22 * dp).toInt(), (12 * dp).toInt(), (22 * dp).toInt(), (6 * dp).toInt())
+        })
+        fun row(title: String, color: Int = R.color.qd_text, action: () -> Unit) = root.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding((22 * dp).toInt(), 0, (22 * dp).toInt(), 0)
+            minimumHeight = (50 * dp).toInt()
+            setBackgroundResource(android.R.drawable.list_selector_background)
+            setOnClickListener { dlg.dismiss(); action() }
+            addView(TextView(context).apply { text = title; textSize = 15f; setTextColor(getColor(color)) })
+        })
+        row("Share") { shareEntry(entry) }
+        row("Rename") { renameEntry(entry) }
+        row("Delete", R.color.qd_pdf) { deleteEntry(entry) }
+        dlg.setContentView(root)
+        dlg.window?.apply {
+            setBackgroundDrawableResource(android.R.color.transparent)
+            setGravity(android.view.Gravity.BOTTOM)
+            setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
+        dlg.show()
+    }
+
+    private fun toast(t: String, long: Boolean = false) =
+        android.widget.Toast.makeText(this, t, if (long) android.widget.Toast.LENGTH_LONG else android.widget.Toast.LENGTH_SHORT).show()
+
+    private fun shareEntry(entry: RecentFilesStore.Entry) {
+        val ok = runCatching { FileActions.share(this, entry.uri, entry.name, recent.cacheFile(entry.uri)) }.getOrDefault(false)
+        if (!ok) toast("Cannot share this file any more. Open it again with Open File.", long = true)
+    }
+
+    private fun renameEntry(entry: RecentFilesStore.Entry) {
+        val input = android.widget.EditText(this).apply {
+            setText(entry.name); setSingleLine(); setTextColor(getColor(R.color.qd_text))
+            val dot = entry.name.lastIndexOf('.')
+            post { requestFocus(); setSelection(0, if (dot > 0) dot else entry.name.length) }
+        }
+        val box = android.widget.FrameLayout(this).apply {
+            setPadding((22 * dp).toInt(), (8 * dp).toInt(), (22 * dp).toInt(), 0); addView(input)
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Rename")
+            .setView(box)
+            .setPositiveButton("Rename") { _, _ ->
+                val name = FileActions.cleanName(entry.name, input.text.toString())
+                when {
+                    name == null -> toast("That name cannot be used.")
+                    name == entry.name -> Unit
+                    else -> when (val r = FileActions.rename(this, entry.uri, name)) {
+                        is FileActions.Outcome.Done -> { recent.replace(entry.uri, r.uri, name); renderEmptyState(); toast("Renamed") }
+                        is FileActions.Outcome.Denied -> toast("Android does not let Quilldown rename this file. Open it again with Open File and allow changes.", long = true)
+                        is FileActions.Outcome.Failed -> toast("Could not rename: " + r.reason, long = true)
+                    }
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun deleteEntry(entry: RecentFilesStore.Entry) {
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Delete this file?")
+            .setMessage("\"${entry.name}\" will be deleted from your device. This cannot be undone.")
+            .setPositiveButton("Delete") { _, _ ->
+                when (val r = FileActions.delete(this, entry.uri)) {
+                    is FileActions.Outcome.Done -> { recent.remove(entry.uri); renderEmptyState(); toast("Deleted") }
+                    is FileActions.Outcome.Denied -> askRemoveFromList(entry, "Android does not let Quilldown delete this file.")
+                    is FileActions.Outcome.Failed -> askRemoveFromList(entry, "Could not delete the file: " + r.reason)
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    /** When the real file cannot be deleted, the entry can still be dropped from the list. The file stays on the device. */
+    private fun askRemoveFromList(entry: RecentFilesStore.Entry, why: String) {
+        android.app.AlertDialog.Builder(this)
+            .setTitle("The file was not deleted")
+            .setMessage("$why\n\nRemove it from the Recent list instead? The file stays on your device.")
+            .setPositiveButton("Remove from list") { _, _ -> recent.remove(entry.uri); renderEmptyState() }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun humanSize(bytes: Long): String {
