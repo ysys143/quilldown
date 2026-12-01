@@ -9,7 +9,7 @@ const QDHwpEdit = (() => {
 
   let on = false;
   let caret = null, anchor = null, goalX = null, comp = null, pending = null;
-  let undoStack = [], redoStack = [], typing = null, dirty = false, selecting = false;
+  let undoStack = [], redoStack = [], typing = null, dirty = false, selecting = false, lastCommit = null;
   const listeners = [];
   const emit = () => listeners.forEach(f => { try { f(state()); } catch (e) {} });
 
@@ -306,7 +306,7 @@ const QDHwpEdit = (() => {
     if (!on) return;
     if (comp || e.isComposing) return; // the browser edits the textarea; compositionupdate/input below mirror it
     const t = e.inputType;
-    if (t === 'insertText') { e.preventDefault(); typeText(e.data || ''); }
+    if (t === 'insertText') { e.preventDefault(); if (!isEcho(e.data)) typeText(e.data || ''); }
     else if (t === 'insertLineBreak' || t === 'insertParagraph') { e.preventDefault(); enter(); }
     else if (t === 'deleteContentBackward') { e.preventDefault(); backspace(); }
     else if (t === 'deleteContentForward') { e.preventDefault(); del(); }
@@ -317,6 +317,13 @@ const QDHwpEdit = (() => {
   });
 
   // IME composition (Korean etc.): the composing text is shown in the document as it grows and replaced on every update.
+  // Some IMEs deliver the committed text a second time as a plain insertText right after compositionend. Typing the
+  // same text again within a few milliseconds of a commit is that echo, not a new key press.
+  function isEcho(data) {
+    const echo = lastCommit && data && data === lastCommit.text && Date.now() - lastCommit.t < 80;
+    lastCommit = null;
+    return !!echo;
+  }
   function syncComposition(value) {
     if (!comp) return;
     const { sec, para, start } = comp;
@@ -341,12 +348,14 @@ const QDHwpEdit = (() => {
     if (comp) { syncComposition(ta.value); return; }
     // Some soft keyboards deliver composition as plain input events without compositionstart
     if (e.inputType === 'insertCompositionText' && ta.value) { checkpoint('comp'); deleteSel(); comp = { sec: caret.sec, para: caret.para, start: caret.off, len: 0 }; syncComposition(ta.value); return; }
-    if (ta.value) { const v = ta.value; ta.value = ''; typeText(v); }
+    if (ta.value) { const v = ta.value; ta.value = ''; if (!isEcho(v)) typeText(v); }
   });
   ta.addEventListener('compositionend', e => {
     if (!comp) return;
-    syncComposition(e.data !== undefined && e.data !== null ? e.data : ta.value);
+    const final = e.data !== undefined && e.data !== null ? e.data : ta.value;
+    syncComposition(final);
     comp = null; ta.value = '';
+    lastCommit = final ? { text: final, t: Date.now() } : null;
   });
 
   ta.addEventListener('copy', e => { const t = selText(); if (!on || !t) return; e.preventDefault(); e.clipboardData.setData('text/plain', t); });
@@ -398,6 +407,9 @@ const QDHwpEdit = (() => {
     down = null; selecting = false;
   };
   sc.addEventListener('pointerup', end); sc.addEventListener('pointercancel', end);
+  // A touch tap is followed by compatibility mouse events that move focus to the page body. Focus the input after them,
+  // otherwise the soft keyboard never appears.
+  sc.addEventListener('click', e => { if (on && caret && !e.target.closest('#pill, #editbar')) ta.focus({ preventScroll: true }); });
   sc.addEventListener('touchmove', e => { if (selecting && e.cancelable) e.preventDefault(); }, { passive: false });
   sc.addEventListener('dblclick', e => {
     if (!on) return; const p = posAt(e); if (!p || p.cell) return;

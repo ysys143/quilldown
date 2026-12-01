@@ -81,6 +81,31 @@ final class HwpEditTests: XCTestCase {
         try await expectParas([original])
     }
 
+    /// Some IMEs (seen with CDP Input.insertText) send the committed text again as a plain insertText right after
+    /// compositionend. It must not be typed twice.
+    @MainActor
+    func testCommittedTextEchoIsNotTypedTwice() async throws {
+        try await run("QDHwpEdit._setCaret({sec:0,para:0,off:0}, false)")
+        try await run("""
+            (() => {
+              const ta = document.getElementById('hwpInput');
+              const fire = (type, init) => ta.dispatchEvent(init && init.inputType ? new InputEvent(type, init) : new CompositionEvent(type, init || {}));
+              fire('compositionstart');
+              ta.value = '글';
+              fire('input', { inputType: 'insertCompositionText', data: '글', isComposing: true, bubbles: true });
+              fire('compositionend', { data: '글', bubbles: true });
+              fire('beforeinput', { inputType: 'insertText', data: '글', cancelable: true, bubbles: true });
+              return 1;
+            })()
+            """)
+        try await expectParas(["글" + original])
+        // a different key right after a commit is still typed
+        try await run("""
+            document.getElementById('hwpInput').dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertText', data: 'x', cancelable: true, bubbles: true }))
+            """)
+        try await expectParas(["글x" + original])
+    }
+
     @MainActor
     func testEnterBackspaceMerge() async throws {
         try await run("QDHwpEdit._setCaret({sec:0,para:0,off:5}, false)")
