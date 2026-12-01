@@ -41,6 +41,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
     private var pendingMarkdown: String? = null
     /** 지금 연 파일이 .txt면 마크다운으로 해석하지 않고 원문 그대로 보인다(render.html renderPlain). */
     private var plainText = false
+    private lateinit var plainStyle: PlainTextStyle
     private var pageLoaded = false
 
     private val pickFile = registerForActivityResult(
@@ -80,11 +81,16 @@ class MainActivity : androidx.activity.ComponentActivity() {
 
         toolbar.title = getString(R.string.app_name)
         toolbar.inflateMenu(R.menu.main_menu)
+        plainStyle = PlainTextStyle(this)
         toolbar.setOnMenuItemClickListener { item ->
-            if (item.itemId == R.id.action_open) {
-                pickFile.launch(Unit)
-                true
-            } else false
+            when (item.itemId) {
+                R.id.action_open -> { pickFile.launch(Unit); true }
+                R.id.action_text_settings -> {
+                    plainStyle.showDialog(this) { if (pageLoaded) webView.evaluateJavascript("setPlainStyle(${plainStyle.json()});", null) }
+                    true
+                }
+                else -> false
+            }
         }
         findViewById<Button>(R.id.open_button).setOnClickListener { pickFile.launch(Unit) }
 
@@ -185,7 +191,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
         // the JSONEncoder approach used on the macOS side.
         val md = JSONObject.quote(markdown)
         val base = JSONObject.quote("")
-        webView.evaluateJavascript("render($md, $base, $plainText);", null)
+        webView.evaluateJavascript("setPlainStyle(${plainStyle.json()}); render($md, $base, $plainText);", null)
     }
 
     // -----------------------------------------------------------------

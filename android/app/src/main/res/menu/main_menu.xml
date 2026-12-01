@@ -5,4 +5,8 @@
         android:title="@string/open_file"
         android:showAsAction="always"
         android:icon="@android:drawable/ic_menu_add" />
+    <item
+        android:id="@+id/action_text_settings"
+        android:title="@string/text_settings"
+        android:showAsAction="never" />
 </menu>

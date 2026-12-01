@@ -7,6 +7,17 @@ struct MarkdownWebView: NSViewRepresentable {
     var syncCoordinator: SyncCoordinator?
     var fileURL: URL?
 
+    // 텍스트(.txt) 보기 설정(설정 창 Cmd+,). 바뀌면 updateNSView가 다시 불린다.
+    @AppStorage(PlainTextStyle.fontKey) private var plainFont = "default"
+    @AppStorage(PlainTextStyle.sizeKey) private var plainSize = PlainTextStyle.defaultSize
+    @AppStorage(PlainTextStyle.lineKey) private var plainLine = PlainTextStyle.defaultLine
+    @AppStorage(PlainTextStyle.bgKey) private var plainBg = "default"
+    @AppStorage(PlainTextStyle.customKey) private var plainCustom = "#ffffff"
+
+    var styleJSON: String {
+        PlainTextStyle.json(font: plainFont, size: plainSize, line: plainLine, bg: plainBg, custom: plainCustom)
+    }
+
     class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         var lastScrollY: CGFloat = 0
         var parent: MarkdownWebView?
@@ -16,6 +27,7 @@ struct MarkdownWebView: NSViewRepresentable {
         weak var webView: WKWebView?
         var isSyncScrolling = false
         var baseDirectory: String = ""
+        var styleJSON: String = "{}"
         private var renderWorkItem: DispatchWorkItem?
         var htmlLoadToken: PerfLog.Token?
 
@@ -83,7 +95,7 @@ struct MarkdownWebView: NSViewRepresentable {
                 ? "setTimeout(() => window.scrollTo(0, \(lastScrollY)), 50);"
                 : ""
 
-            let js = "render(\(markdownJSON), \(baseDirJSON), \(plainArg)); \(scrollRestore)"
+            let js = "setPlainStyle(\(styleJSON)); render(\(markdownJSON), \(baseDirJSON), \(plainArg)); \(scrollRestore)"
             let tRender = PerfLog.begin(.preview, "render.initial")
             webView.evaluateJavaScript(js) { [weak self, weak webView] _, error in
                 PerfLog.end(tRender, "chars=\(self?.currentMarkdown.count ?? 0)\(error.map { " err=\($0.localizedDescription)" } ?? "")")
@@ -159,6 +171,7 @@ struct MarkdownWebView: NSViewRepresentable {
         let coordinator = Coordinator()
         coordinator.parent = self
         coordinator.baseDirectory = fileURL?.deletingLastPathComponent().path ?? ""
+        coordinator.styleJSON = styleJSON
         return coordinator
     }
 
@@ -232,6 +245,13 @@ struct MarkdownWebView: NSViewRepresentable {
         }
 
         let markdownChanged = context.coordinator.currentMarkdown != markdown
+
+        if context.coordinator.styleJSON != styleJSON {
+            context.coordinator.styleJSON = styleJSON
+            if context.coordinator.pageLoaded {
+                webView.evaluateJavaScript("setPlainStyle(\(styleJSON))", completionHandler: nil)
+            }
+        }
 
         if context.coordinator.pageLoaded {
             if markdownChanged || baseDirChanged {

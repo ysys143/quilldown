@@ -22,7 +22,7 @@ struct QuilldownApp: App {
     }
 
     var body: some Scene {
-        Settings { EmptyView() }
+        Settings { PlainTextSettingsView() }
         .commands {
             CommandGroup(replacing: .newItem) {
                 Button("New") { NSDocumentController.shared.newDocument(nil) }
