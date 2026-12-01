@@ -36,6 +36,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
     private lateinit var pdfWeb: WebView
     private lateinit var slidesWeb: WebView
     private lateinit var slides: SlidesViewer
+    private lateinit var hwpWeb: WebView
+    private lateinit var hwp: HwpViewer
     private lateinit var pdf: PdfViewer
     private lateinit var emptyState: View
     private lateinit var recentList: LinearLayout
@@ -56,7 +58,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
                     type = "*/*"
                     putExtra(
                         Intent.EXTRA_MIME_TYPES,
-                        arrayOf("text/markdown", "text/x-markdown", "text/plain", "application/pdf", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/vnd.ms-powerpoint", "*/*"),
+                        arrayOf("text/markdown", "text/x-markdown", "text/plain", "application/pdf", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/vnd.ms-powerpoint", "application/x-hwp", "application/haansofthwp", "application/vnd.hancom.hwp", "application/hwp+zip", "*/*"),
                     )
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
@@ -90,6 +92,11 @@ class MainActivity : androidx.activity.ComponentActivity() {
         webView = findViewById(R.id.web_view)
         pdfWeb = findViewById(R.id.pdf_web)
         pdf = PdfViewer(this, pdfWeb).also { it.setup() }
+        hwpWeb = findViewById(R.id.hwp_web)
+        hwp = HwpViewer(this, hwpWeb).also {
+            it.dark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+            it.setup()
+        }
         slidesWeb = findViewById(R.id.slides_web)
         slides = SlidesViewer(this, slidesWeb).also {
             it.dark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
@@ -200,6 +207,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
         webView.visibility = View.GONE
         pdfWeb.visibility = View.GONE
         slidesWeb.visibility = View.GONE
+        hwpWeb.visibility = View.GONE
         slides.release()
         requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         emptyState.visibility = View.VISIBLE
@@ -541,12 +549,18 @@ class MainActivity : androidx.activity.ComponentActivity() {
             openSlides(uri, src, qName, qSize)
             return
         }
+        if (qName.lowercase().endsWith(".hwp") || qName.lowercase().endsWith(".hwpx") ||
+            type in setOf("application/x-hwp", "application/haansofthwp", "application/vnd.hancom.hwp", "application/hwp+zip", "application/x-hwpx")) {
+            openHwp(uri, src, qName, qSize)
+            return
+        }
         if (qName.lowercase().endsWith(".ppt") || type == "application/vnd.ms-powerpoint") {
             android.widget.Toast.makeText(this, "Old .ppt files are not supported. Save the deck as .pptx and open that.", android.widget.Toast.LENGTH_LONG).show()
             return
         }
         if (slides.fullscreen) slides.exitFullscreen()
         slidesWeb.visibility = View.GONE
+        hwpWeb.visibility = View.GONE
         pdfWeb.visibility = View.GONE
         toolbar.subtitle = null
         val text = runCatching {
@@ -599,7 +613,30 @@ class MainActivity : androidx.activity.ComponentActivity() {
             emptyState.visibility = View.GONE
         toolbar.menu.findItem(R.id.action_search)?.isVisible = false
             webView.visibility = View.GONE
+            hwpWeb.visibility = View.GONE
             pdfWeb.visibility = View.VISIBLE
+        }
+    }
+
+    private fun openHwp(uri: Uri, src: Uri, name: String, size: Long) {
+        hwp.open(src, uri.toString()) { err ->
+            if (err != null) {
+                android.widget.Toast.makeText(this, err, android.widget.Toast.LENGTH_LONG).show()
+                renderEmptyState()
+                return@open
+            }
+            recent.add(uri, name, size, "HWP")
+            if (src == uri) hwp.copyOpenTo(recent.cacheFile(uri))
+            toolbar.title = name
+            toolbar.subtitle = null
+            applyBars(null)
+            setKind("hwp")
+            emptyState.visibility = View.GONE
+            toolbar.menu.findItem(R.id.action_search)?.isVisible = false
+            webView.visibility = View.GONE
+            pdfWeb.visibility = View.GONE
+            slidesWeb.visibility = View.GONE
+            hwpWeb.visibility = View.VISIBLE
         }
     }
 
@@ -620,6 +657,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
             toolbar.menu.findItem(R.id.action_search)?.isVisible = false
             webView.visibility = View.GONE
             pdfWeb.visibility = View.GONE
+            hwpWeb.visibility = View.GONE
             slidesWeb.visibility = View.VISIBLE
         }
     }
@@ -672,6 +710,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
         applyBars(null)
         setKind("home")
         slidesWeb.visibility = View.GONE
+        hwpWeb.visibility = View.GONE
         slides.release()
         val q = findViewById<android.widget.EditText>(R.id.filter_input).text.toString().trim().lowercase()
         val entries = recent.load().filter { q.isEmpty() || it.name.lowercase().contains(q) }
@@ -705,6 +744,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
             val color = when {
                 entry.preview == "PDF" || entry.preview.endsWith(" pages") || entry.preview == "1 page" || lower.endsWith(".pdf") -> R.color.qd_pdf
                 lower.endsWith(".pptx") || lower.endsWith(".ppt") || entry.preview == "Slides" -> R.color.qd_slides
+                lower.endsWith(".hwp") || lower.endsWith(".hwpx") || entry.preview == "HWP" -> R.color.qd_hwp
                 lower.endsWith(".txt") -> R.color.qd_txt
                 else -> R.color.qd_accent
             }

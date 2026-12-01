@@ -36,6 +36,8 @@
                 <data android:pathPattern=".*\\.txt" />
                 <data android:pathPattern=".*\\.pdf" />
                 <data android:pathPattern=".*\\.pptx" />
+                <data android:pathPattern=".*\\.hwp" />
+                <data android:pathPattern=".*\\.hwpx" />
                 <data android:pathPattern=".*\\.ppt" />
             </intent-filter>
 
@@ -50,6 +52,11 @@
                 <data android:mimeType="application/pdf" />
                 <data android:mimeType="application/vnd.openxmlformats-officedocument.presentationml.presentation" />
                 <data android:mimeType="application/vnd.ms-powerpoint" />
+                <data android:mimeType="application/x-hwp" />
+                <data android:mimeType="application/haansofthwp" />
+                <data android:mimeType="application/vnd.hancom.hwp" />
+                <data android:mimeType="application/hwp+zip" />
+                <data android:mimeType="application/x-hwpx" />
             </intent-filter>
         </activity>
         <provider

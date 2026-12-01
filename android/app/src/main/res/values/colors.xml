@@ -17,4 +17,5 @@
     <color name="qd_pdf">#E0524A</color>
     <color name="qd_txt">#6F8F83</color>
     <color name="qd_slides">#C9772A</color>
+    <color name="qd_hwp">#2F8F83</color>
 </resources>
