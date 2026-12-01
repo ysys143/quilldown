@@ -90,6 +90,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
         webView = findViewById(R.id.web_view)
         pdfWeb = findViewById(R.id.pdf_web)
         pdf = PdfViewer(this, pdfWeb).also { it.setup() }
+        // Once the first screen is up and the main thread is idle, load the PDF viewer page so the first PDF opens fast.
+        android.os.Looper.myQueue().addIdleHandler { pdf.warmup(); false }
         slidesWeb = findViewById(R.id.slides_web)
         slides = SlidesViewer(this, slidesWeb).also {
             it.dark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
