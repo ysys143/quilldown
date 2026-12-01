@@ -85,6 +85,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
 
         toolbar.title = getString(R.string.app_name)
         toolbar.inflateMenu(R.menu.main_menu)
+        toolbar.overflowIcon = getDrawable(R.drawable.ic_more)
+        recentList.clipToOutline = true
         plainStyle = PlainTextStyle(this)
         toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
@@ -101,7 +103,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
             }
         }
         setPdfMenu(false)
-        findViewById<Button>(R.id.open_button).setOnClickListener { pickFile.launch(Unit) }
+        findViewById<View>(R.id.open_button).setOnClickListener { pickFile.launch(Unit) }
 
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
         with(webView.settings) {
@@ -204,7 +206,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
     }
 
     private fun openPdf(uri: Uri, src: Uri, name: String, size: Long) {
-        pdf.onPage = { cur, total -> toolbar.subtitle = "$cur / $total" }
+        pdf.onPage = { _, _ -> }
         pdf.open(src, name, key = uri.toString()) { err ->
             if (err != null) {
                 android.widget.Toast.makeText(this, err, android.widget.Toast.LENGTH_LONG).show()
@@ -284,16 +286,19 @@ class MainActivity : androidx.activity.ComponentActivity() {
         entries.forEach { entry ->
             val row = inflater.inflate(R.layout.item_recent, recentList, false)
             row.findViewById<TextView>(R.id.item_name).text = entry.name
-            row.findViewById<TextView>(R.id.item_icon).text = when {
-                entry.preview == "PDF" || entry.name.lowercase().endsWith(".pdf") -> "PDF"
-                entry.name.lowercase().endsWith(".txt") -> "TXT"
-                else -> "MD"
+            val badge = row.findViewById<TextView>(R.id.item_icon)
+            when {
+                entry.preview == "PDF" || entry.name.lowercase().endsWith(".pdf") ->
+                    { badge.text = "PDF"; badge.setBackgroundResource(R.drawable.badge_pdf); badge.setTextColor(getColor(R.color.qd_pdf)) }
+                entry.name.lowercase().endsWith(".txt") ->
+                    { badge.text = "TXT"; badge.setBackgroundResource(R.drawable.badge_txt); badge.setTextColor(getColor(R.color.qd_txt)) }
+                else -> { badge.text = "MD" }
             }
             row.findViewById<TextView>(R.id.item_meta).text = df.format(Date(entry.openedAt))
             row.findViewById<TextView>(R.id.item_size).text =
                 if (entry.size > 0) humanSize(entry.size) else ""
             val previewView = row.findViewById<TextView>(R.id.item_preview)
-            if (entry.preview.isNotBlank()) {
+            if (entry.preview.isNotBlank() && entry.preview != "PDF") {
                 previewView.visibility = View.VISIBLE
                 previewView.text = entry.preview
             } else {

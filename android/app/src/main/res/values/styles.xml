@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="QDTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/qd_bg</item>
+        <item name="android:statusBarColor">@color/qd_bg</item>
+        <item name="android:navigationBarColor">@color/qd_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:colorAccent">@color/qd_accent</item>
+        <item name="android:textColorPrimary">@color/qd_text</item>
+        <item name="android:textColorSecondary">@color/qd_text2</item>
+    </style>
+    <style name="QDDialog" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorAccent">@color/qd_accent</item>
+        <item name="android:windowBackground">@drawable/bg_dialog</item>
+        <item name="android:textColorPrimary">@color/qd_text</item>
+        <item name="android:textColorSecondary">@color/qd_text2</item>
+    </style>
+    <style name="QDTitle" parent="@android:style/TextAppearance.Material.Widget.Toolbar.Title">
+        <item name="android:textSize">22sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/qd_text</item>
+        <item name="android:letterSpacing">-0.02</item>
+    </style>
+    <style name="QDSubtitle" parent="@android:style/TextAppearance.Material.Widget.Toolbar.Subtitle">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/qd_text2</item>
+    </style>
+</resources>

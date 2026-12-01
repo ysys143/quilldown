@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="qd_bg">#121214</color>
+    <color name="qd_surface">#1C1C1F</color>
+    <color name="qd_surface2">#27272B</color>
+    <color name="qd_line">#2F2F34</color>
+    <color name="qd_text">#F3F3F4</color>
+    <color name="qd_text2">#A2A2AB</color>
+    <color name="qd_accent">#8C96F5</color>
+    <color name="qd_accent_soft">#2B2E58</color>
+    <color name="qd_on_accent">#10112A</color>
+    <color name="qd_pdf">#FF8A82</color>
+    <color name="qd_pdf_soft">#4A2624</color>
+    <color name="qd_txt">#7FC3AC</color>
+    <color name="qd_txt_soft">#1F3A31</color>
+</resources>

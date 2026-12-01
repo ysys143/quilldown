@@ -110,11 +110,11 @@ class PlainTextStyle(context: Context) {
             setPadding(px(20), px(8), px(20), px(8))
         }
         fun label(text: String) = TextView(context).apply {
-            this.text = text; textSize = 13f; setPadding(0, px(14), 0, px(4)); setTextColor(0xFF666666.toInt())
+            this.text = text; textSize = 13f; setPadding(0, px(14), 0, px(4)); setTextColor(context.getColor(R.color.qd_text2))
         }
         root.addView(TextView(context).apply {
             text = "Applies to text files (.txt) only. Markdown documents are not affected."
-            textSize = 12f; setTextColor(0xFF888888.toInt())
+            textSize = 12f; setTextColor(context.getColor(R.color.qd_text2))
         })
 
         // Font
@@ -151,17 +151,17 @@ class PlainTextStyle(context: Context) {
             val sel = bg
             chipViews.forEach { (id, v) ->
                 val p = presets.firstOrNull { it.id == id }
-                val fill = p?.bg?.let { Color.parseColor(it) } ?: 0xFFF5F5F5.toInt()
+                val fill = p?.bg?.let { Color.parseColor(it) } ?: context.getColor(R.color.qd_surface2)
                 (v.background as GradientDrawable).apply {
                     setColor(fill)
-                    setStroke(px(if (id == sel) 3 else 1), if (id == sel) 0xFF1A73E8.toInt() else 0xFF999999.toInt())
+                    setStroke(px(if (id == sel) 3 else 1), if (id == sel) context.getColor(R.color.qd_accent) else context.getColor(R.color.qd_line))
                 }
             }
         }
         presets.forEach { p ->
             val v = TextView(context).apply {
                 text = if (p.id == "default") "A" else ""
-                gravity = Gravity.CENTER; textSize = 12f; setTextColor(0xFF444444.toInt())
+                gravity = Gravity.CENTER; textSize = 12f; setTextColor(context.getColor(R.color.qd_text))
                 background = GradientDrawable().apply { shape = GradientDrawable.OVAL }
                 contentDescription = p.label
                 setOnClickListener { bg = p.id; customInput.setText(""); refreshChips(); onChange() }
@@ -202,6 +202,8 @@ class PlainTextStyle(context: Context) {
 
         val reset = Button(context).apply {
             text = "Reset to Defaults"
+            isAllCaps = false; setTextColor(context.getColor(R.color.qd_text)); setBackgroundResource(R.drawable.bg_button_quiet)
+            stateListAnimator = null; setPadding(px(20), 0, px(20), 0)
             setOnClickListener {
                 reset()
                 spinner.setSelection(0); sizeBar.progress = DEFAULT_SIZE - 10; lineBar.progress = DEFAULT_LINE - 10
@@ -210,7 +212,7 @@ class PlainTextStyle(context: Context) {
         }
         root.addView(reset, LinearLayout.LayoutParams(-2, -2).apply { topMargin = px(16) })
 
-        AlertDialog.Builder(context)
+        AlertDialog.Builder(context, R.style.QDDialog)
             .setTitle("Text file settings")
             .setView(ScrollView(context).apply { addView(root) })
             .setPositiveButton("Done", null)

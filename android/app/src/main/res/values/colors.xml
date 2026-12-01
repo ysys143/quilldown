@@ -1,4 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#1F6FEB</color>
+
+    <!-- Quilldown design tokens (design/quilldown.pen). Night values are in values-night. -->
+    <color name="qd_bg">#F6F5F2</color>
+    <color name="qd_surface">#FFFFFF</color>
+    <color name="qd_surface2">#EEECE7</color>
+    <color name="qd_line">#E3E0D9</color>
+    <color name="qd_text">#1B1B1D</color>
+    <color name="qd_text2">#6A6A71</color>
+    <color name="qd_accent">#4F5BD5</color>
+    <color name="qd_accent_soft">#E7E9FB</color>
+    <color name="qd_on_accent">#FFFFFF</color>
+    <color name="qd_pdf">#D2463F</color>
+    <color name="qd_pdf_soft">#FBE6E4</color>
+    <color name="qd_txt">#4B7B6A</color>
+    <color name="qd_txt_soft">#E2EFEA</color>
 </resources>

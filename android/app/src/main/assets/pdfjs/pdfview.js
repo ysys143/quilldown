@@ -252,11 +252,11 @@ const QDPdf = (() => {
     renderSwatches();
   }
   function renderSwatches() {
-    const sw = $('swatches'); sw.replaceChildren();
+    const sw = $('swatches'); sw.replaceChildren(); sw.classList.toggle('show', tool === 'hl' || tool === 'pen' || tool === 'pencil');
     const list = tool === 'hl' ? PALETTE.hl : (tool === 'pen' || tool === 'pencil') ? PALETTE.pen : [];
     if (list.length && !list.includes(color)) color = list[0];
     for (const c of list) {
-      const b = document.createElement('button'); b.className = 'sw' + (c === color ? ' on' : '');
+      const b = document.createElement('button'); b.className = 'sw' + (c === color ? ' on' : ''); b.setAttribute('aria-label', c);
       b.style.background = c; b.onclick = () => { color = c; renderSwatches(); };
       sw.append(b);
     }
@@ -269,7 +269,7 @@ const QDPdf = (() => {
     if (!(n >= 1 && n <= pages.length)) { $('pn').value = String(cur + 1); return; }
     scroller.scrollTop = pages[n - 1].div.offsetTop - 4;
   }
-  function updateMark() { $('bMark').classList.toggle('on', state.bookmarks.includes(cur)); $('bMark').textContent = state.bookmarks.includes(cur) ? 'Bookmarked' : 'Bookmark'; }
+  function updateMark() { $('bMark').classList.toggle('on', state.bookmarks.includes(cur)); }
   function toggleMark() {
     const i = state.bookmarks.indexOf(cur);
     if (i >= 0) state.bookmarks.splice(i, 1); else state.bookmarks = [...state.bookmarks, cur].sort((a, b) => a - b);
@@ -279,11 +279,11 @@ const QDPdf = (() => {
     const p = $('listPanel');
     if (p.classList.contains('show')) { p.classList.remove('show'); return; }
     p.style.top = (bars.offsetHeight + 8) + 'px'; p.replaceChildren();
-    if (!state.bookmarks.length) { p.textContent = 'No bookmarks'; }
+    if (!state.bookmarks.length) { p.textContent = 'No bookmarks yet'; p.style.padding = '16px'; } else p.style.padding = '8px';
     for (const b of state.bookmarks) {
       const row = document.createElement('div'); row.className = 'row';
       const go = document.createElement('span'); go.textContent = 'Page ' + (b + 1); go.style.flex = '1';
-      go.onclick = () => { p.classList.remove('show'); goTo(b + 1); };
+      go.onclick = () => { p.classList.remove('show'); goTo(b + 1); }; go.style.cursor = 'pointer';
       const del = document.createElement('button'); del.textContent = 'Remove';
       del.onclick = () => { state.bookmarks = state.bookmarks.filter(x => x !== b); save(); updateMark(); showList(); showList(); };
       row.append(go, del); p.append(row);
@@ -402,8 +402,8 @@ const QDPdf = (() => {
 
   function updateSaveBtn() {
     const b = $('bSave'); if (!b) return;
-    b.textContent = saving ? 'Saving...' : dirty ? 'Save *' : 'Save';
-    b.classList.toggle('on', dirty && !saving);
+    b.classList.toggle('saving', saving);
+    b.classList.toggle('dirty', dirty && !saving);
   }
 
   function setAuto(on) {

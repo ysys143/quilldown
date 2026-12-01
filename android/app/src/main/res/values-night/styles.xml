@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="QDTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/qd_bg</item>
+        <item name="android:statusBarColor">@color/qd_bg</item>
+        <item name="android:navigationBarColor">@color/qd_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:colorAccent">@color/qd_accent</item>
+        <item name="android:textColorPrimary">@color/qd_text</item>
+        <item name="android:textColorSecondary">@color/qd_text2</item>
+    </style>
+    <style name="QDDialog" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">@color/qd_accent</item>
+        <item name="android:windowBackground">@drawable/bg_dialog</item>
+        <item name="android:textColorPrimary">@color/qd_text</item>
+        <item name="android:textColorSecondary">@color/qd_text2</item>
+    </style>
+</resources>

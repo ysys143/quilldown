@@ -4,7 +4,7 @@
         android:id="@+id/action_open"
         android:title="@string/open_file"
         android:showAsAction="always"
-        android:icon="@android:drawable/ic_menu_add" />
+        android:icon="@drawable/ic_file_plus" />
     <item
         android:id="@+id/action_text_settings"
         android:title="@string/text_settings"
