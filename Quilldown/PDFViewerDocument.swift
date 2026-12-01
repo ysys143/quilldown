@@ -1,33 +1,160 @@
 import SwiftUI
 import PDFKit
+import Combine
 
-/// Read-only PDF viewer document (PDFKit). Opened from Finder or Cmd+O; Markdown and text
-/// files keep using MarkdownDocument.
+enum PDFTool: String, CaseIterable {
+    case select, highlight, pen, pencil
+    var label: String {
+        switch self {
+        case .select: return "Select"
+        case .highlight: return "Highlighter"
+        case .pen: return "Pen"
+        case .pencil: return "Pencil"
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .select: return "cursorarrow"
+        case .highlight: return "highlighter"
+        case .pen: return "pencil.tip"
+        case .pencil: return "pencil"
+        }
+    }
+}
+
+/// PDFView that can mark up pages: text highlights (select text, release) and freehand ink (pen, pencil).
+final class AnnotatingPDFView: PDFView {
+    var tool: PDFTool = .select
+    var inkColor: NSColor = .black
+    weak var owner: PDFViewerDocument?
+
+    private var strokePage: PDFPage?
+    private var strokePoints: [CGPoint] = []
+    private var liveAnnotation: PDFAnnotation?
+
+    static let highlightColor = NSColor.systemYellow.withAlphaComponent(0.45)
+
+    override func mouseDown(with event: NSEvent) {
+        guard tool == .pen || tool == .pencil else { super.mouseDown(with: event); return }
+        let p = convert(event.locationInWindow, from: nil)
+        guard let page = page(for: p, nearest: true) else { return }
+        strokePage = page
+        strokePoints = [convert(p, to: page)]
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard (tool == .pen || tool == .pencil), let page = strokePage else { super.mouseDragged(with: event); return }
+        let p = convert(event.locationInWindow, from: nil)
+        strokePoints.append(convert(p, to: page))
+        if let live = liveAnnotation { page.removeAnnotation(live) }
+        let a = makeInk(points: strokePoints)
+        page.addAnnotation(a)
+        liveAnnotation = a
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        if tool == .pen || tool == .pencil {
+            if let page = strokePage, let live = liveAnnotation {
+                owner?.registerAdded(live, on: page, name: "Draw")
+            }
+            strokePage = nil; strokePoints = []; liveAnnotation = nil
+            return
+        }
+        super.mouseUp(with: event)
+        if tool == .highlight, let sel = currentSelection, !(sel.string ?? "").isEmpty { applyHighlight(sel) }
+    }
+
+    func makeInk(points: [CGPoint]) -> PDFAnnotation {
+        let width: CGFloat = tool == .pen ? 2.4 : 1.3
+        let color = tool == .pen ? inkColor : inkColor.withAlphaComponent(0.6)
+        var minX = CGFloat.greatestFiniteMagnitude, minY = minX, maxX = -minX, maxY = -minX
+        for q in points { minX = min(minX, q.x); minY = min(minY, q.y); maxX = max(maxX, q.x); maxY = max(maxY, q.y) }
+        let pad = width + 2
+        let bounds = CGRect(x: minX - pad, y: minY - pad, width: maxX - minX + 2 * pad, height: maxY - minY + 2 * pad)
+        let path = NSBezierPath()
+        for (i, q) in points.enumerated() {
+            let r = CGPoint(x: q.x - bounds.origin.x, y: q.y - bounds.origin.y)
+            if i == 0 { path.move(to: r); path.line(to: r) } else { path.line(to: r) }
+        }
+        let a = PDFAnnotation(bounds: bounds, forType: .ink, withProperties: nil)
+        a.color = color
+        let border = PDFBorder(); border.lineWidth = width
+        a.border = border
+        a.add(path)
+        return a
+    }
+
+    func applyHighlight(_ selection: PDFSelection) {
+        var made: [(PDFAnnotation, PDFPage)] = []
+        for line in selection.selectionsByLine() {
+            for page in line.pages {
+                let r = line.bounds(for: page)
+                if r.isEmpty { continue }
+                let a = PDFAnnotation(bounds: r, forType: .highlight, withProperties: nil)
+                a.color = Self.highlightColor
+                a.markupType = .highlight
+                a.quadrilateralPoints = [
+                    NSValue(point: CGPoint(x: 0, y: r.height)), NSValue(point: CGPoint(x: r.width, y: r.height)),
+                    NSValue(point: CGPoint(x: 0, y: 0)), NSValue(point: CGPoint(x: r.width, y: 0)),
+                ]
+                page.addAnnotation(a)
+                made.append((a, page))
+            }
+        }
+        for (a, page) in made { owner?.registerAdded(a, on: page, name: "Highlight") }
+        clearSelection()
+    }
+}
+
+/// PDF document: view, search, bookmarks, go to page, share, and markup (highlighter, pen, pencil).
+/// Markup is written into the PDF itself on Save, so other PDF apps show it.
 @objc(PDFViewerDocument)
-final class PDFViewerDocument: NSDocument {
-    let pdfView: PDFView = {
-        let v = PDFView()
-        v.autoScales = true
-        v.displayMode = .singlePageContinuous
-        v.displayDirection = .vertical
-        v.displaysPageBreaks = true
-        return v
-    }()
+final class PDFViewerDocument: NSDocument, ObservableObject {
+    let pdfView = AnnotatingPDFView()
+
+    @Published var tool: PDFTool = .select { didSet { pdfView.tool = tool } }
+    @Published var color: NSColor = .black { didSet { pdfView.inkColor = color } }
+    @Published var pageIndex = 0
+    @Published var pageCount = 0
+    @Published var bookmarks: [Int] = []
+    @Published var results: [PDFSelection] = []
+    @Published var resultIndex = 0
+    private var pageObserver: NSObjectProtocol?
+
+    override init() {
+        super.init()
+        hasUndoManager = true
+        pdfView.autoScales = true
+        pdfView.displayMode = .singlePageContinuous
+        pdfView.displayDirection = .vertical
+        pdfView.displaysPageBreaks = true
+        pdfView.owner = self
+        pageObserver = NotificationCenter.default.addObserver(forName: .PDFViewPageChanged, object: pdfView, queue: .main) { [weak self] _ in
+            guard let self, let doc = self.pdfView.document, let page = self.pdfView.currentPage else { return }
+            self.pageIndex = doc.index(for: page)
+        }
+    }
+
+    deinit { if let pageObserver { NotificationCenter.default.removeObserver(pageObserver) } }
 
     override class var autosavesInPlace: Bool { false }
     override class func canConcurrentlyReadDocuments(ofType typeName: String) -> Bool { false }
 
     override func read(from url: URL, ofType typeName: String) throws {
-        guard let doc = PDFDocument(url: url) else {
-            throw CocoaError(.fileReadCorruptFile)
-        }
+        guard let doc = PDFDocument(url: url) else { throw CocoaError(.fileReadCorruptFile) }
         pdfView.document = doc
+        pageCount = doc.pageCount
+        bookmarks = Self.loadBookmarks(url)
+    }
+
+    override func write(to url: URL, ofType typeName: String) throws {
+        guard let doc = pdfView.document, doc.write(to: url) else { throw CocoaError(.fileWriteUnknown) }
     }
 
     override func makeWindowControllers() {
-        let host = NSHostingController(rootView: PDFContentView(pdfView: pdfView))
+        let host = NSHostingController(rootView: PDFContentView(doc: self))
         let window = NSWindow(contentViewController: host)
-        window.setContentSize(NSSize(width: 900, height: 800))
+        window.setContentSize(NSSize(width: 1000, height: 820))
         window.styleMask.formUnion([.titled, .closable, .miniaturizable, .resizable])
         window.center()
         window.setFrameAutosaveName("PDFViewerDocument")
@@ -46,13 +173,104 @@ final class PDFViewerDocument: NSDocument {
             let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 240, height: 24))
             alert.accessoryView = field
             alert.beginSheetModal(for: window) { response in
-                if response == .alertFirstButtonReturn, doc.unlock(withPassword: field.stringValue) {
+                guard response == .alertFirstButtonReturn else { return }
+                if doc.unlock(withPassword: field.stringValue) {
                     self.pdfView.document = doc
-                } else if response == .alertFirstButtonReturn {
-                    self.unlockIfNeeded(in: window)
-                }
+                    self.pageCount = doc.pageCount
+                } else { self.unlockIfNeeded(in: window) }
             }
         }
+    }
+
+    // MARK: markup + undo
+
+    func registerAdded(_ annotation: PDFAnnotation, on page: PDFPage, name: String) {
+        undoManager?.registerUndo(withTarget: self) { doc in doc.remove(annotation, from: page, name: name) }
+        undoManager?.setActionName(name)
+        pdfView.annotationsChanged(on: page)
+    }
+
+    private func remove(_ annotation: PDFAnnotation, from page: PDFPage, name: String) {
+        page.removeAnnotation(annotation)
+        undoManager?.registerUndo(withTarget: self) { doc in doc.readd(annotation, to: page, name: name) }
+        undoManager?.setActionName(name)
+        pdfView.annotationsChanged(on: page)
+    }
+
+    private func readd(_ annotation: PDFAnnotation, to page: PDFPage, name: String) {
+        page.addAnnotation(annotation)
+        undoManager?.registerUndo(withTarget: self) { doc in doc.remove(annotation, from: page, name: name) }
+        undoManager?.setActionName(name)
+        pdfView.annotationsChanged(on: page)
+    }
+
+    // MARK: search
+
+    func search(_ query: String) {
+        pdfView.highlightedSelections = nil
+        results = []; resultIndex = 0
+        let q = query.trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty, let doc = pdfView.document else { return }
+        let found = doc.findString(q, withOptions: [.caseInsensitive])
+        for s in found { s.color = NSColor.systemYellow.withAlphaComponent(0.6) }
+        results = found
+        pdfView.highlightedSelections = found
+        if !found.isEmpty { showResult(0) }
+    }
+
+    func step(_ delta: Int) {
+        guard !results.isEmpty else { return }
+        showResult((resultIndex + delta + results.count) % results.count)
+    }
+
+    private func showResult(_ i: Int) {
+        resultIndex = i
+        let s = results[i]
+        pdfView.setCurrentSelection(s, animate: true)
+        pdfView.go(to: s)
+    }
+
+    func clearSearch() {
+        pdfView.highlightedSelections = nil
+        results = []
+    }
+
+    // MARK: go to page, bookmarks
+
+    func goTo(page n: Int) {
+        guard let doc = pdfView.document, n >= 1, n <= doc.pageCount, let p = doc.page(at: n - 1) else { return }
+        pdfView.go(to: p)
+    }
+
+    var isBookmarked: Bool { bookmarks.contains(pageIndex) }
+
+    func toggleBookmark() {
+        if let i = bookmarks.firstIndex(of: pageIndex) { bookmarks.remove(at: i) } else { bookmarks = (bookmarks + [pageIndex]).sorted() }
+        saveBookmarks()
+    }
+
+    private static func key(_ url: URL) -> String { "pdfBookmarks:" + url.standardizedFileURL.path }
+    private static func loadBookmarks(_ url: URL) -> [Int] { (UserDefaults.standard.array(forKey: key(url)) as? [Int]) ?? [] }
+    private func saveBookmarks() {
+        guard let url = fileURL else { return }
+        UserDefaults.standard.set(bookmarks, forKey: Self.key(url))
+    }
+
+    override var fileURL: URL? {
+        didSet { if let url = fileURL, url != oldValue, pdfView.document != nil { bookmarks = Self.loadBookmarks(url) } }
+    }
+
+    // MARK: share
+
+    /// Shares a copy that includes the current markup (the file on disk may not have it yet).
+    func share(from view: NSView) {
+        guard let doc = pdfView.document else { return }
+        let name = fileURL?.lastPathComponent ?? "document.pdf"
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("QuilldownShare-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent(name)
+        guard doc.write(to: url) else { return }
+        NSSharingServicePicker(items: [url]).show(relativeTo: view.bounds, of: view, preferredEdge: .minY)
     }
 }
 
@@ -73,19 +291,134 @@ private struct ThumbnailRepresentable: NSViewRepresentable {
     func updateNSView(_ nsView: PDFThumbnailView, context: Context) {}
 }
 
+/// Anchor for the share picker.
+private struct ShareAnchor: NSViewRepresentable {
+    let onReady: (NSView) -> Void
+    func makeNSView(context: Context) -> NSView { let v = NSView(); DispatchQueue.main.async { onReady(v) }; return v }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+}
+
 struct PDFContentView: View {
-    let pdfView: PDFView
-    @State private var showThumbnails = true
+    @ObservedObject var doc: PDFViewerDocument
+    @State private var showSidebar = true
+    @State private var sidebarTab = 0
+    @State private var query = ""
+    @State private var showSearch = false
+    @State private var pageText = "1"
+    @State private var shareView: NSView?
+    @FocusState private var searchFocused: Bool
+
+    private static let inkColors: [(String, NSColor)] = [
+        ("Black", .black), ("Red", .systemRed), ("Blue", .systemBlue), ("Green", .systemGreen),
+    ]
 
     var body: some View {
-        HStack(spacing: 0) {
-            if showThumbnails {
-                ThumbnailRepresentable(pdfView: pdfView).frame(width: 130)
-                Divider()
+        VStack(spacing: 0) {
+            toolbar
+            Divider()
+            if showSearch { searchBar; Divider() }
+            HStack(spacing: 0) {
+                if showSidebar {
+                    sidebar.frame(width: 160)
+                    Divider()
+                }
+                PDFRepresentable(pdfView: doc.pdfView)
             }
-            PDFRepresentable(pdfView: pdfView)
         }
-        .frame(minWidth: 500, minHeight: 400)
-        .background(Button("") { showThumbnails.toggle() }.keyboardShortcut("b", modifiers: .command).opacity(0).frame(width: 0, height: 0))
+        .frame(minWidth: 640, minHeight: 420)
+        .background(hiddenShortcuts)
+        .onChange(of: doc.pageIndex) { _, v in pageText = String(v + 1) }
+    }
+
+    private var toolbar: some View {
+        HStack(spacing: 10) {
+            Button { showSidebar.toggle() } label: { Image(systemName: "sidebar.left") }
+                .help("Sidebar (Cmd+B)")
+            Divider().frame(height: 18)
+            ForEach(PDFTool.allCases, id: \.self) { t in
+                Button { doc.tool = t } label: { Image(systemName: t.symbol) }
+                    .help(t.label)
+                    .padding(4)
+                    .background(doc.tool == t ? Color.accentColor.opacity(0.25) : Color.clear, in: RoundedRectangle(cornerRadius: 5))
+            }
+            if doc.tool == .pen || doc.tool == .pencil {
+                ForEach(Self.inkColors, id: \.0) { name, c in
+                    Button { doc.color = c } label: {
+                        Circle().fill(Color(nsColor: c)).frame(width: 14, height: 14)
+                            .overlay(Circle().stroke(Color.primary.opacity(doc.color == c ? 0.9 : 0.15), lineWidth: 2))
+                    }
+                    .buttonStyle(.plain).help(name)
+                }
+            }
+            Spacer()
+            HStack(spacing: 4) {
+                Text("Page")
+                TextField("", text: $pageText)
+                    .frame(width: 44).multilineTextAlignment(.center)
+                    .onSubmit { if let n = Int(pageText) { doc.goTo(page: n) } }
+                Text("/ \(doc.pageCount)")
+            }
+            .font(.callout)
+            Button { doc.toggleBookmark() } label: { Image(systemName: doc.isBookmarked ? "bookmark.fill" : "bookmark") }
+                .help("Bookmark this page (Cmd+D)")
+            Button { toggleSearch() } label: { Image(systemName: "magnifyingglass") }
+                .help("Find (Cmd+F)")
+            Button { if let v = shareView { doc.share(from: v) } } label: { Image(systemName: "square.and.arrow.up") }
+                .help("Share")
+                .background(ShareAnchor { shareView = $0 })
+        }
+        .buttonStyle(.borderless)
+        .padding(.horizontal, 10).padding(.vertical, 6)
+    }
+
+    private var searchBar: some View {
+        HStack(spacing: 8) {
+            TextField("Find in document", text: $query)
+                .textFieldStyle(.roundedBorder)
+                .focused($searchFocused)
+                .onSubmit { if doc.results.isEmpty { doc.search(query) } else { doc.step(1) } }
+                .onChange(of: query) { _, q in doc.search(q) }
+            Text(doc.results.isEmpty ? (query.isEmpty ? "" : "No results") : "\(doc.resultIndex + 1) / \(doc.results.count)")
+                .font(.callout).foregroundStyle(.secondary)
+            Button { doc.step(-1) } label: { Image(systemName: "chevron.up") }.disabled(doc.results.isEmpty)
+            Button { doc.step(1) } label: { Image(systemName: "chevron.down") }.disabled(doc.results.isEmpty)
+            Button { toggleSearch() } label: { Image(systemName: "xmark") }
+        }
+        .buttonStyle(.borderless)
+        .padding(.horizontal, 10).padding(.vertical, 6)
+    }
+
+    private var sidebar: some View {
+        VStack(spacing: 0) {
+            Picker("", selection: $sidebarTab) {
+                Text("Pages").tag(0)
+                Text("Bookmarks").tag(1)
+            }
+            .pickerStyle(.segmented).labelsHidden().padding(6)
+            if sidebarTab == 0 {
+                ThumbnailRepresentable(pdfView: doc.pdfView)
+            } else if doc.bookmarks.isEmpty {
+                Text("No bookmarks").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                List(doc.bookmarks, id: \.self) { i in
+                    Button("Page \(i + 1)") { doc.goTo(page: i + 1) }.buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private var hiddenShortcuts: some View {
+        Group {
+            Button("") { toggleSearch() }.keyboardShortcut("f", modifiers: .command)
+            Button("") { doc.toggleBookmark() }.keyboardShortcut("d", modifiers: .command)
+            Button("") { showSidebar.toggle() }.keyboardShortcut("b", modifiers: .command)
+        }
+        .frame(width: 0, height: 0).opacity(0)
+    }
+
+    private func toggleSearch() {
+        showSearch.toggle()
+        if showSearch { DispatchQueue.main.async { searchFocused = true } }
+        else { query = ""; doc.clearSearch() }
     }
 }

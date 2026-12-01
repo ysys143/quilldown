@@ -61,7 +61,7 @@ targets:
               - public.plain-text
           - NSDocumentClass: PDFViewerDocument
             CFBundleTypeName: PDF Document
-            CFBundleTypeRole: Viewer
+            CFBundleTypeRole: Editor
             LSHandlerRank: Alternate
             LSItemContentTypes:
               - com.adobe.pdf
