@@ -1,8 +1,9 @@
 import SwiftUI
 import WebKit
 
-/// .hwp / .hwpx viewer. The same hwp.html / hwp.js as Android run in a WKWebView. The rhwp engine (WebAssembly) reads the
-/// file inside the page and nothing leaves the machine. The file itself is never written.
+/// .hwp / .hwpx viewer and simple editor. The same hwp.html / hwp.js as Android run in a WKWebView. The rhwp engine
+/// (WebAssembly) reads the file inside the page and nothing leaves the machine. Edits are only ever written to a
+/// "<name>-qd" copy next to the file; the file itself is never written.
 @objc(HwpDocument)
 final class HwpDocument: NSDocument {
     private var data = Data()
@@ -21,12 +22,43 @@ final class HwpDocument: NSDocument {
 
     override func data(ofType typeName: String) throws -> Data { data }
 
-    /// Read only: Cmd+S does nothing and closing never asks to save.
-    @objc override func save(_ sender: Any?) {}
+    private(set) weak var viewController: HwpViewController?
+
+    /// Cmd+S writes the "-qd" copy, never the original.
+    @objc override func save(_ sender: Any?) { viewController?.saveNow(completion: nil) }
     override func updateChangeCount(_ change: NSDocument.ChangeType) {}
+    override var isDocumentEdited: Bool { viewController?.dirty ?? false }
+
+    /// Closing with edits that are not in the copy asks first. (Edits are never lost without a question.)
+    override func canClose(withDelegate delegate: Any, shouldClose shouldCloseSelector: Selector?, contextInfo: UnsafeMutableRawPointer?) {
+        func answer(_ yes: Bool) {
+            guard let sel = shouldCloseSelector else { return }
+            let obj = delegate as AnyObject
+            typealias Fn = @convention(c) (AnyObject, Selector, AnyObject, Bool, UnsafeMutableRawPointer?) -> Void
+            unsafeBitCast(obj.method(for: sel), to: Fn.self)(obj, sel, self, yes, contextInfo)
+        }
+        guard let vc = viewController, vc.dirty else { answer(true); return }
+        if vc.autoSave { vc.saveNow { ok in answer(ok) }; return }   // auto-save is on: write the pending change, then close
+        let alert = NSAlert()
+        alert.messageText = "Save a copy before closing?"
+        alert.informativeText = "Your changes are not in the original file. They can be saved as a copy named \(vc.copyFileName ?? "-qd") next to it."
+        alert.addButton(withTitle: "Save Copy")
+        alert.addButton(withTitle: "Discard Changes")
+        alert.addButton(withTitle: "Cancel")
+        let finish: (NSApplication.ModalResponse) -> Void = { r in
+            switch r {
+            case .alertFirstButtonReturn: vc.saveNow { ok in answer(ok) }
+            case .alertSecondButtonReturn: answer(true)
+            default: answer(false)
+            }
+        }
+        if let w = windowForSheet { alert.beginSheetModal(for: w, completionHandler: finish) } else { finish(alert.runModal()) }
+    }
 
     override func makeWindowControllers() {
         let vc = HwpViewController(data: data, key: fileURL?.standardizedFileURL.path ?? "")
+        vc.document = self
+        viewController = vc
         let window = NSWindow(contentViewController: vc)
         window.setContentSize(NSSize(width: 900, height: 900))
         window.styleMask.formUnion([.titled, .closable, .miniaturizable, .resizable])
@@ -73,6 +105,37 @@ final class HwpViewController: NSViewController, WKScriptMessageHandler, WKNavig
     private let key: String
     private let web: WKWebView
     private static let prefsKey = "hwpPrefs"
+    weak var document: HwpDocument?
+    private(set) var dirty = false
+    private var saveBuffer = Data()
+    private var saveExt = "hwp"
+    private var saveManual = false
+
+    var autoSave: Bool { (UserDefaults.standard.dictionary(forKey: Self.prefsKey) as? [String: String] ?? [:])["auto"] == "1" }
+
+    /// "<name>-qd.<ext>" next to the file. A file that already ends in "-qd" is its own copy.
+    private func copyURL(ext: String) -> URL? {
+        guard let url = document?.fileURL else { return nil }
+        let base = url.deletingPathExtension().lastPathComponent
+        if base.hasSuffix("-qd"), url.pathExtension.lowercased() == ext { return url }
+        return url.deletingLastPathComponent().appendingPathComponent((base.hasSuffix("-qd") ? base : base + "-qd") + "." + ext)
+    }
+    var copyFileName: String? { copyURL(ext: (document?.fileURL?.pathExtension.lowercased() == "hwpx") ? "hwpx" : "hwp")?.lastPathComponent }
+
+    /// Asks the page to write the copy; [completion] gets whether it is safe to go on (written, or nothing to write).
+    /// The page decides what is unsaved, so a save right after typing never skips on a stale flag.
+    func saveNow(completion: ((Bool) -> Void)?) {
+        web.callAsyncJavaScript("return await QDHwpEdit.save(true);", arguments: [:], in: nil, in: .page) { result in
+            switch result {
+            case .success(let v): completion?((v as? Bool) ?? false)
+            case .failure(let e): NSLog("Hwp save failed: %@", String(describing: e)); completion?(false)
+            }
+        }
+    }
+
+    private func finishSave(_ ok: Bool, where name: String? = nil) {
+        web.evaluateJavaScript("QDHwpEdit.saveResult(\(ok), \(name.map { "'\($0.replacingOccurrences(of: "'", with: "\\'"))'" } ?? "null"))", completionHandler: nil)
+    }
 
     init(data: Data, key: String) {
         self.key = key
@@ -90,6 +153,10 @@ final class HwpViewController: NSViewController, WKScriptMessageHandler, WKNavig
               getPref: k => (window.__prefs[k] === undefined ? '' : window.__prefs[k]),
               setPref: (k, v) => { window.__prefs[k] = v; window.webkit.messageHandlers.qd.postMessage({type: 'pref', k: k, v: v}); },
               pageChanged: (i, n) => {},
+              edited: d => { window.webkit.messageHandlers.qd.postMessage({type: 'edited', v: d}); },
+              saveBegin: ext => { window.webkit.messageHandlers.qd.postMessage({type: 'saveBegin', ext: ext}); },
+              saveChunk: b => { window.webkit.messageHandlers.qd.postMessage({type: 'saveChunk', b: b}); },
+              saveEnd: manual => { window.webkit.messageHandlers.qd.postMessage({type: 'saveEnd', manual: manual}); },
               toast: t => { window.webkit.messageHandlers.qd.postMessage({type: 'toast', v: t}); }
             };
             """, injectionTime: .atDocumentStart, forMainFrameOnly: true)
@@ -126,6 +193,12 @@ final class HwpViewController: NSViewController, WKScriptMessageHandler, WKNavig
         NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
             self?.applyGearPlacement()
         }
+        NotificationCenter.default.addObserver(forName: .hwpAutoSaveChanged, object: nil, queue: .main) { [weak self] n in
+            if let on = n.object as? Bool { self?.web.evaluateJavaScript("QDHwpEdit.setAuto(\(on))", completionHandler: nil) }
+        }
+        NotificationCenter.default.addObserver(forName: NSApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.web.evaluateJavaScript("QDHwpEdit.flush()", completionHandler: nil)
+        }
         preferredContentSize = NSSize(width: 900, height: 900)
         web.load(URLRequest(url: URL(string: "qd://local/hwp.html")!))
     }
@@ -144,6 +217,35 @@ final class HwpViewController: NSViewController, WKScriptMessageHandler, WKNavig
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
+        switch type {
+        case "edited":
+            dirty = (body["v"] as? Bool) ?? false
+            document?.windowControllers.first?.setDocumentEdited(dirty)
+            return
+        case "saveBegin":
+            saveBuffer = Data(); saveExt = (body["ext"] as? String) == "hwpx" ? "hwpx" : "hwp"
+            return
+        case "saveChunk":
+            if let b = body["b"] as? String, let d = Data(base64Encoded: b) { saveBuffer.append(d) }
+            return
+        case "saveEnd":
+            guard let dest = copyURL(ext: saveExt) else {
+                web.evaluateJavaScript("QDHwp.internals.native.toast('Could not save: this document has no file location')", completionHandler: nil)
+                finishSave(false); return
+            }
+            do {
+                try saveBuffer.write(to: dest, options: .atomic)
+                saveBuffer = Data()
+                finishSave(true, where: dest.lastPathComponent)
+                if (body["manual"] as? Bool) == true { web.evaluateJavaScript("QDHwp.internals.native.toast('Saved \(dest.lastPathComponent.replacingOccurrences(of: "'", with: ""))')", completionHandler: nil) }
+            } catch {
+                saveBuffer = Data()
+                web.evaluateJavaScript("QDHwp.internals.native.toast('Could not save the copy')", completionHandler: nil)
+                finishSave(false)
+            }
+            return
+        default: break
+        }
         if type == "pref", let k = body["k"] as? String, let v = body["v"] as? String {
             var prefs = UserDefaults.standard.dictionary(forKey: Self.prefsKey) as? [String: String] ?? [:]
             prefs[k] = v
@@ -164,3 +266,5 @@ struct HwpGear: View {
         .fixedSize()
     }
 }
+
+extension Notification.Name { static let hwpAutoSaveChanged = Notification.Name("hwpAutoSaveChanged") }

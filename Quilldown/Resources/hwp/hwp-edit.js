@@ -9,7 +9,7 @@ const QDHwpEdit = (() => {
 
   let on = false;
   let caret = null, anchor = null, goalX = null, comp = null, pending = null;
-  let undoStack = [], redoStack = [], typing = null, dirty = false, selecting = false, lastCommit = null;
+  let undoStack = [], redoStack = [], typing = null, dirty = false, selecting = false, lastCommit = null, rev = 0, auto = false, saving = false, saveWaiter = null, autoT = 0;
   const listeners = [];
   const emit = () => listeners.forEach(f => { try { f(state()); } catch (e) {} });
 
@@ -250,13 +250,70 @@ const QDHwpEdit = (() => {
 
   // ---------------------------------------------------------------- after any change
   function changed(isUndo) {
-    dirty = true; pending = isUndo ? null : pending;
+    dirty = true; rev++; pending = isUndo ? null : pending;
+    scheduleAuto();
     let page = 0; try { page = rectOf(caret).pageIndex; } catch (e) {}
     I.resync(page);
     paint(); scrollIntoView();
-    try { if (window.QD && window.QD.edited) window.QD.edited(true); } catch (e) {}
+    tellDirty();
     emit();
   }
+  function tellDirty() { try { if (window.QD && window.QD.edited) window.QD.edited(dirty); } catch (e) {} }
+
+  // ---------------------------------------------------------------- save: always a "-qd" copy, never the original
+  const text2 = d => { const out = []; for (let s = 0; s < d.getSectionCount(); s++) for (let p = 0; p < d.getParagraphCount(s); p++) { const n = d.getParagraphLength(s, p); out.push(n ? d.getTextRange(s, p, 0, n) : ''); } return out.join('\n'); };
+  const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s); };
+  function scheduleAuto() {
+    clearTimeout(autoT);
+    if (auto) autoT = setTimeout(() => save(false), 4000);
+  }
+  function setAuto(v) { auto = !!v; if (auto && dirty) scheduleAuto(); else clearTimeout(autoT); }
+  // Writes the document to the copy. The bytes are re-opened by the engine first and must match the document text and page
+  // count; if they do not, nothing is written.
+  async function save(manual) {
+    clearTimeout(autoT);
+    if (!doc()) return false;
+    if (!dirty) { if (manual) I.native.toast('No changes to save'); return true; } // nothing to write is fine
+    if (saving) { autoT = setTimeout(() => save(manual), 1000); return false; }
+    if (comp) { autoT = setTimeout(() => save(manual), 700); return false; } // let the composing syllable finish
+    saving = true;
+    const revAt = rev, fmt = I.format();
+    try {
+      let bytes, lost = 0;
+      if (fmt === 'hwpx') bytes = doc().exportHwpx();
+      else {
+        const r = doc().exportHwpWithReport();
+        try { lost = JSON.parse(r.contentLoss()).count || 0; } catch (e) {}
+        bytes = r.takeBytes(); try { r.free(); } catch (e) {}
+      }
+      const back = new (I.rhwp().HwpDocument)(bytes);
+      const ok = back.pageCount() === doc().pageCount() && text2(back) === text2(doc());
+      try { back.free(); } catch (e) {}
+      if (!ok) { I.native.toast('Could not save: the file did not match the document. Nothing was written.'); return false; }
+      const Q = window.QD;
+      if (!Q || !Q.saveBegin) { I.native.toast('Saving is not available here'); return false; }
+      const res = await new Promise(resolve => {
+        saveWaiter = resolve;
+        Q.saveBegin(fmt);
+        const CH = 196608; // multiple of 3, so every chunk is valid base64 on its own
+        for (let i = 0; i < bytes.length; i += CH) Q.saveChunk(b64(bytes.subarray(i, i + CH)));
+        Q.saveEnd(!!manual);
+      });
+      if (res && res.ok) {
+        if (rev === revAt) { dirty = false; tellDirty(); } else scheduleAuto();
+        if (lost > 0) I.native.toast(`Saved. ${lost} item${lost > 1 ? 's' : ''} could not be kept in the copy.`);
+        emit();
+      }
+      return !!(res && res.ok);
+    } catch (e) {
+      I.native.toast('Could not save: ' + String((e && e.message) || e).slice(0, 80));
+      return false;
+    } finally { saving = false; }
+  }
+  // called by the app once the copy is written (or failed)
+  function saveResult(ok, where) { const w = saveWaiter; saveWaiter = null; if (w) w({ ok: !!ok, where }); }
+  // the app is leaving: write a pending change now
+  function flush() { if (dirty && auto) return save(false); return Promise.resolve(true); }
   function state() {
     const cp = on && caret ? charProps() : {}, bold = pending && 'bold' in pending ? pending.bold : cp.bold;
     return {
@@ -281,6 +338,7 @@ const QDHwpEdit = (() => {
       const lk = k.toLowerCase();
       if (lk === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
       if (lk === 'y') { e.preventDefault(); redo(); return; }
+      if (lk === 's') { e.preventDefault(); save(true); return; }
       if (lk === 'a') { e.preventDefault(); selectAll(); return; }
       if (lk === 'b' || lk === 'i' || lk === 'u') { e.preventDefault(); toggle({ b: 'bold', i: 'italic', u: 'underline' }[lk]); return; }
       if (e.metaKey && k === 'ArrowLeft') { e.preventDefault(); lineEdge(false, e.shiftKey); return; }
@@ -439,10 +497,10 @@ const QDHwpEdit = (() => {
     emit(); return on;
   }
   // a new document: forget everything about the old one
-  function reset() { undoStack.forEach(drop); undoStack = []; redoStack = []; caret = anchor = comp = pending = typing = null; dirty = false; if (on) setEdit(false); emit(); }
+  function reset() { undoStack.forEach(drop); undoStack = []; redoStack = []; caret = anchor = comp = pending = typing = null; dirty = false; rev = 0; clearTimeout(autoT); tellDirty(); auto = I.native.pref('auto', '0') === '1'; if (on) setEdit(false); emit(); }
 
   return {
-    setEdit, reset, undo, redo, toggle, align, bumpSize, applyChar, state, onChange: f => listeners.push(f),
+    setEdit, reset, undo, redo, save, saveResult, setAuto, flush, isDirty: () => dirty, toggle, align, bumpSize, applyChar, state, onChange: f => listeners.push(f),
     // for tests
     _caret: () => caret && { ...caret }, _setCaret: (p, ext) => setCaret(p, ext), _selText: selText, _sel: sel, _typeText: typeText,
     _backspace: backspace, _del: del, _enter: enter, _moveH: moveH, _moveV: moveV, _selectAll: selectAll, _isOn: () => on,

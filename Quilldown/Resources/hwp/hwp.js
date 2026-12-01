@@ -7,11 +7,14 @@ const QDHwp = (() => {
     pref: (k, d) => { try { const v = window.QD && window.QD.getPref ? window.QD.getPref(k) : localStorage.getItem('qd.' + k); return v === null || v === undefined || v === '' ? d : v; } catch (e) { return d; } },
     setPref: (k, v) => { try { if (window.QD && window.QD.setPref) window.QD.setPref(k, String(v)); else localStorage.setItem('qd.' + k, String(v)); } catch (e) {} },
     page: (i, n) => { try { if (window.QD && window.QD.pageChanged) window.QD.pageChanged(i, n); } catch (e) {} },
-    toast: t => { try { if (window.QD && window.QD.toast) window.QD.toast(t); } catch (e) {} },
+    toast: t => {
+      if (window.__qdMac) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(native._tt); native._tt = setTimeout(() => el.classList.remove('show'), 2600); return; }
+      try { if (window.QD && window.QD.toast) window.QD.toast(t); } catch (e) {}
+    },
   };
   function msg(t) { $('msg').textContent = t || ''; }
 
-  let rhwp = null, doc = null, pages = [], key = '', cur = 0, zoom = 1, offsets = [];
+  let rhwp = null, doc = null, pages = [], key = '', cur = 0, zoom = 1, offsets = [], fmt = 'hwp';
 
   // rhwp measures text through this hook. A canvas gives the same widths the browser will use to draw the SVG.
   const mctx = document.createElement('canvas').getContext('2d');
@@ -32,6 +35,7 @@ const QDHwp = (() => {
     try { await ensureEngine(); } catch (e) { msg(''); native.toast('Could not start the HWP engine'); return false; }
     let bytes;
     try { bytes = new Uint8Array(await (await fetch(opts.url)).arrayBuffer()); } catch (e) { msg(''); native.toast('Could not read this file'); return false; }
+    fmt = bytes[0] === 0x50 && bytes[1] === 0x4B ? 'hwpx' : 'hwp'; // zip = HWPX, otherwise the OLE2 .hwp
     try {
       if (window.QDHwpEdit) QDHwpEdit.reset();
       if (doc) { try { doc.free(); } catch (e) {} }
@@ -191,7 +195,7 @@ const QDHwp = (() => {
   const internals = {
     scroller, native, resync, pageCount: () => pages.length,
     doc: () => doc, page: i => pages[i], pages: () => pages, layoutOffsets, goTo,
-    zoom: () => zoom,
+    zoom: () => zoom, rhwp: () => rhwp, format: () => fmt,
   };
   return { internals, open, goTo, count: () => pages.length, text: i => { try { return doc.getPageText ? doc.getPageText(i) : ''; } catch (e) { return ''; } }, drawnCount: () => pages.filter(p => p.drawn).length, current: () => cur };
 })();

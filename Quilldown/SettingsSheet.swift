@@ -35,6 +35,7 @@ struct SettingsPanel: View {
                 }
             }
             if kind == .slides { SwipeRow() }
+            if kind == .hwp { HwpAutoSaveRow() }
             if kind == .pdf, let pdf {
                 group("PDF")
                 PDFSettingsRows(doc: pdf, share: share, close: close)
@@ -155,3 +156,18 @@ struct SwipeRow: View {
 }
 
 extension Notification.Name { static let slidesSwipeChanged = Notification.Name("slidesSwipeChanged") }
+
+/// Auto-save for edited Hangul documents: writes the "-qd" copy a few seconds after the last change.
+private struct HwpAutoSaveRow: View {
+    @State private var on = ((UserDefaults.standard.dictionary(forKey: "hwpPrefs") as? [String: String]) ?? [:])["auto"] == "1"
+    var body: some View {
+        Toggle(isOn: Binding(get: { on }, set: { v in
+            on = v
+            var prefs = (UserDefaults.standard.dictionary(forKey: "hwpPrefs") as? [String: String]) ?? [:]
+            prefs["auto"] = v ? "1" : "0"
+            UserDefaults.standard.set(prefs, forKey: "hwpPrefs")
+            NotificationCenter.default.post(name: .hwpAutoSaveChanged, object: v)
+        })) { Text("Auto-save copy (-qd)").font(.system(size: 13)).foregroundStyle(QD.text) }
+            .toggleStyle(.switch).controlSize(.small)
+    }
+}

@@ -29,12 +29,17 @@
   #editbar .ic{width:15px;height:15px}
   #editbar .undoredo{display:none;gap:0}
   body.editing #editbar .undoredo{display:flex}
+  #toast{position:absolute;left:50%;bottom:70px;transform:translateX(-50%);z-index:9;max-width:80%;padding:8px 14px;border-radius:16px;background:rgba(28,28,30,.92);color:#fff;font-size:12px;opacity:0;pointer-events:none;transition:opacity .2s}
+  #toast.show{opacity:1}
+  #editbar #saveBtn{position:relative}
+  #editbar #saveBtn.dirty::after{content:'';position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:3px;background:var(--accent)}
   #msg{position:absolute;z-index:7;left:0;right:0;top:40%;text-align:center;color:var(--text2)}
 </style></head>
 <body>
 <div id="pill"><input id="pn" inputmode="numeric" value="1"><span id="pt">/ 0</span></div>
 <div id="editbar">
   <span class="undoredo">
+    <button id="saveBtn" aria-label="Save a copy (-qd)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></button>
     <button id="undoBtn" aria-label="Undo" disabled><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg></button>
     <button id="redoBtn" aria-label="Redo" disabled><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg></button>
   </span>
@@ -42,6 +47,7 @@
 </div>
 <div id="scroller"><div id="doc"></div></div>
 <div id="msg"></div>
+<div id="toast"></div>
 <script src="hwp.js"></script>
 <script src="hwp-edit.js"></script>
 <script>
@@ -50,9 +56,11 @@
     b("editBtn").addEventListener("click", () => E.setEdit(!E._isOn()));
     b("undoBtn").addEventListener("click", () => E.undo());
     b("redoBtn").addEventListener("click", () => E.redo());
+    b("saveBtn").addEventListener("click", () => E.save(true));
     E.onChange(s => {
       b("editLbl").textContent = s.on ? "Done" : "Edit"; b("editBtn").classList.toggle("on", s.on);
       b("undoBtn").disabled = !s.canUndo; b("redoBtn").disabled = !s.canRedo;
+      b("saveBtn").classList.toggle("dirty", s.dirty);
     });
   })();
 </script>

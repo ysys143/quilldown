@@ -167,6 +167,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
     override fun onPause() {
         super.onPause()
         if (pdfWeb.visibility == View.VISIBLE) pdf.flush()
+        if (hwpWeb.visibility == View.VISIBLE) hwp.flush()
     }
 
     private fun onMenu(item: android.view.MenuItem): Boolean {
@@ -201,7 +202,27 @@ class MainActivity : androidx.activity.ComponentActivity() {
     private fun setKind(kind: String) { docKind = kind; applyChrome() }
 
     /** Closes the open document and shows the Recent list. */
+    /** Leaving a Hangul document with edits that are not in the copy asks first; nothing is lost without a question. */
+    private fun confirmLeaveHwp(then: () -> Unit) {
+        if (hwp.autoSave) {
+            hwp.saveNow { ok -> if (ok) then() else android.widget.Toast.makeText(this, "Could not save the copy. Stayed on the document.", android.widget.Toast.LENGTH_LONG).show() }
+            return
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Save a copy before leaving?")
+            .setMessage("Your changes are not in the original file. They can be saved as a copy (-qd) in Download/Quilldown.")
+            .setPositiveButton("Save copy") { _, _ -> hwp.saveNow { ok -> if (ok) then() } }
+            .setNegativeButton("Discard") { _, _ -> then() }
+            .setNeutralButton("Cancel", null)
+            .show()
+    }
+
     private fun showHome() {
+        if (docKind == "hwp" && hwp.dirty) { confirmLeaveHwp { goHome() }; return }
+        goHome()
+    }
+
+    private fun goHome() {
         if (slides.fullscreen) slides.exitFullscreen()
         if (pdfWeb.visibility == View.VISIBLE) pdf.flush()
         webView.visibility = View.GONE
@@ -442,6 +463,11 @@ class MainActivity : androidx.activity.ComponentActivity() {
             row("Share PDF") { pdf.shareOriginal() }
             row("Share with markup") { pdf.shareWithMarkup() }
         }
+        if (docKind == "hwp") {
+            group("HANGUL")
+            row("Auto-save copy (-qd)", hwp.autoSave) { hwp.autoSave = !hwp.autoSave }
+            row("Save copy now") { hwp.saveNow { } }
+        }
         if (docKind != "home") {
             group("BUTTONS")
             row("Rotate screen") { toggleOrientation() }
@@ -523,6 +549,11 @@ class MainActivity : androidx.activity.ComponentActivity() {
      * private copy made when the file was last opened. Only when neither works is the recent entry dropped.
      */
     private fun openUri(uri: Uri, persistGrant: Boolean) {
+        if (docKind == "hwp" && hwp.dirty) { confirmLeaveHwp { openUriNow(uri, persistGrant) }; return }
+        openUriNow(uri, persistGrant)
+    }
+
+    private fun openUriNow(uri: Uri, persistGrant: Boolean) {
         // A grant from the picker is persistable. A VIEW intent sometimes offers one too; take it when it does.
         runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         val entryName = recent.load().firstOrNull { it.uri == uri }?.name
@@ -619,7 +650,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
     }
 
     private fun openHwp(uri: Uri, src: Uri, name: String, size: Long) {
-        hwp.open(src, uri.toString()) { err ->
+        hwp.open(src, uri.toString(), name) { err ->
             if (err != null) {
                 android.widget.Toast.makeText(this, err, android.widget.Toast.LENGTH_LONG).show()
                 renderEmptyState()
