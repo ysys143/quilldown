@@ -10,6 +10,7 @@ extension Notification.Name {
 struct QuilldownApp: App {
 
     @NSApplicationDelegateAdaptor(DocumentAppDelegate.self) private var appDelegate
+    @AppStorage(AppAppearance.key) private var followSystem = false
 
     init() {
         // Pre-warm a WKWebView with render.html fully loaded so the first
@@ -44,6 +45,8 @@ struct QuilldownApp: App {
                     .keyboardShortcut("s", modifiers: [.command, .shift])
             }
             CommandGroup(after: .toolbar) {
+                // The app is light (cream) by default. Dark follows the system only when asked for.
+                Toggle("Match System Dark Mode", isOn: Binding(get: { followSystem }, set: { followSystem = $0; AppAppearance.apply() }))
                 Button("Zoom In") {
                     if let pdf = NSDocumentController.shared.currentDocument as? PDFViewerDocument {
                         pdf.pdfView.zoomIn(nil)
@@ -114,6 +117,7 @@ struct QuilldownApp: App {
 final class DocumentAppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillFinishLaunching(_ notification: Notification) {
         _ = NSDocumentController.shared
+        AppAppearance.apply()
     }
 
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool { true }
@@ -134,5 +138,13 @@ final class DocumentAppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if !flag { NSDocumentController.shared.newDocument(nil) }
         return true
+    }
+}
+
+/// Light (cream) is the default look. Following the system dark appearance is opt-in.
+enum AppAppearance {
+    static let key = "followSystemAppearance"
+    static func apply() {
+        NSApp.appearance = UserDefaults.standard.bool(forKey: key) ? nil : NSAppearance(named: .aqua)
     }
 }

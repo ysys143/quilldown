@@ -1,6 +1,7 @@
 package com.quilldown.viewer
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -69,6 +70,15 @@ class MainActivity : androidx.activity.ComponentActivity() {
         if (uri != null) openUri(uri, persistGrant = true)
     }
 
+    /** Light (cream) is the default look. The system dark mode is followed only when the user turns that on. */
+    override fun attachBaseContext(base: Context) {
+        val follow = base.getSharedPreferences("app_theme", Context.MODE_PRIVATE).getBoolean("follow_dark", false)
+        if (follow) { super.attachBaseContext(base); return }
+        val cfg = android.content.res.Configuration(base.resources.configuration)
+        cfg.uiMode = (cfg.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK.inv()) or android.content.res.Configuration.UI_MODE_NIGHT_NO
+        super.attachBaseContext(base.createConfigurationContext(cfg))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         recent = RecentFilesStore(this)
@@ -84,6 +94,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
         toolbar.title = getString(R.string.app_name)
         toolbar.inflateMenu(R.menu.main_menu)
         toolbar.overflowIcon = getDrawable(R.drawable.ic_more)
+        toolbar.menu.findItem(R.id.action_follow_dark)?.isChecked = getSharedPreferences("app_theme", MODE_PRIVATE).getBoolean("follow_dark", false)
         plainStyle = PlainTextStyle(this)
         findViewById<android.widget.EditText>(R.id.filter_input).addTextChangedListener(object : android.text.TextWatcher {
             override fun afterTextChanged(e: android.text.Editable?) { renderEmptyState() }
@@ -93,6 +104,11 @@ class MainActivity : androidx.activity.ComponentActivity() {
         toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.action_open -> { pickFile.launch(Unit); true }
+                R.id.action_follow_dark -> {
+                    val prefs = getSharedPreferences("app_theme", MODE_PRIVATE)
+                    prefs.edit().putBoolean("follow_dark", !prefs.getBoolean("follow_dark", false)).apply()
+                    recreate(); true
+                }
                 R.id.action_search -> {
                     val f = findViewById<android.widget.EditText>(R.id.filter_input)
                     if (f.visibility == View.VISIBLE) { f.setText(""); f.visibility = View.GONE }

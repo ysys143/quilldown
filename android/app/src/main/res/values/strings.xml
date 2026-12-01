@@ -11,4 +11,5 @@
     <string name="save_pdf">Save copy with markup (-qd)</string>
     <string name="autosave_pdf">Auto-save copy (-qd)</string>
     <string name="filter_recent">Filter recent</string>
+    <string name="follow_dark">Match system dark mode</string>
 </resources>
