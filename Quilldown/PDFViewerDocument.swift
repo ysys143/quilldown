@@ -412,6 +412,7 @@ struct PDFContentView: View {
     @State private var showSearch = false
     @State private var pageText = "1"
     @State private var shareView: NSView?
+    @AppStorage(ChromePrefs.hiddenKey) private var gearHidden = false
     @FocusState private var searchFocused: Bool
 
     private static let inkColors: [(String, NSColor)] = [
@@ -491,6 +492,7 @@ struct PDFContentView: View {
                 QDIconButton(symbol: "square.and.arrow.up", size: 26) { if let v = shareView { doc.share(from: v) } }
                     .help("Share")
                     .background(ShareAnchor { shareView = $0 })
+                if gearHidden { BarGear(kind: .pdf, pdf: doc) { if let v = shareView { doc.share(from: v) } } }
             }
             .padding(.horizontal, 5).frame(height: 30)
             .background(glass, in: Capsule())
@@ -509,21 +511,7 @@ struct PDFContentView: View {
                     .frame(width: 36, height: 36).background(QD.ink, in: Circle()).contentShape(Circle())
             }
             .buttonStyle(.plain).help("Bookmark this page (Cmd+D)")
-            // A borderless Menu ignores label backgrounds, so the circle is drawn behind it and the glyph is tinted white.
-            ZStack {
-                Circle().fill(QD.ink).frame(width: 36, height: 36)
-                Menu {
-                    Toggle("Auto-save copy (-qd)", isOn: $doc.autoSave)
-                    Button("Save copy now") { doc.saveCopy() }
-                    Button("Share...") { if let v = shareView { doc.share(from: v) } }
-                } label: {
-                    Image(systemName: "gearshape").font(.system(size: 14, weight: .medium))
-                }
-                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                .tint(Color.white)
-            }
-            .frame(width: 36, height: 36)
-            .help("Settings")
+            if !gearHidden { FloatingGear(kind: .pdf, pdf: doc) { if let v = shareView { doc.share(from: v) } } }
         }
         .shadow(color: .black.opacity(0.28), radius: 8, y: 4)
     }

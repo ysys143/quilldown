@@ -307,6 +307,10 @@ xcrun stapler staple Quilldown.dmg
 
 ## Changelog
 
+### Unreleased
+
+- macOS: the same settings panel as Android on every window (Markdown, text, PDF, slides): a round gear in the lower right opens match system dark mode, format `.txt` as Markdown, text and background settings, the PDF save options, and a switch that hides the floating gear (it then moves into the window bar).
+
 ### v1.2.7
 
 - Android: the rotate button can be moved; settings and rotate snap into tidy slots in the lower right (settings on the right, one up sends the other to the corner); back arrow and Back key return to the Recent list.

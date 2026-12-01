@@ -1,5 +1,6 @@
 import XCTest
 import WebKit
+import SwiftUI
 @testable import Quilldown
 
 final class SlidesDocumentTests: XCTestCase {
@@ -20,7 +21,8 @@ final class SlidesDocumentTests: XCTestCase {
         let win = NSWindow(contentViewController: vc)
         win.setContentSize(NSSize(width: 1100, height: 760))
         win.orderBack(nil)
-        let web = try XCTUnwrap(vc.view as? WKWebView)
+        func find(_ v: NSView) -> WKWebView? { if let w = v as? WKWebView { return w }; for c in v.subviews { if let w = find(c) { return w } }; return nil }
+        let web = try XCTUnwrap(find(vc.view))
         var count = 0
         for _ in 0..<60 {
             try await Task.sleep(nanoseconds: 250_000_000)
@@ -43,8 +45,34 @@ final class SlidesDocumentTests: XCTestCase {
         let backNotes = try await web.evaluateJavaScript("getComputedStyle(document.getElementById('notes')).display") as? String
         XCTAssertEqual(backNotes, "flex")
         try await Task.sleep(nanoseconds: 300_000_000)
+        // the gear is a native view over the page; it must be in the view tree and visible
+        func hostingViews(_ v: NSView) -> [NSView] { (v.subviews.flatMap(hostingViews)) + (String(describing: type(of: v)).contains("Hosting") ? [v] : []) }
+        let gear = hostingViews(vc.view).first { !$0.isHidden }
+        XCTAssertNotNil(gear, "settings gear present in the slides window")
+        let ctr = gear.map { vc.view.convert($0.bounds, from: $0) }
+        if let r = ctr { XCTAssertGreaterThan(r.midX, vc.view.bounds.width * 0.8); XCTAssertLessThan(r.midY, vc.view.bounds.height * 0.3) }
         let snap = try await web.takeSnapshot(configuration: WKSnapshotConfiguration())
         let rep = NSBitmapImageRep(data: snap.tiffRepresentation!)!
         try rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: "/tmp/qd_slides_mac.png"))
+    }
+}
+
+final class SettingsPanelSnapshotTests: XCTestCase {
+    @MainActor
+    func testSettingsPanelsRender() throws {
+        let kinds: [(String, SettingsKind)] = [("text", .text), ("markdown", .markdown), ("slides", .slides)]
+        for (name, kind) in kinds {
+            let host = NSHostingView(rootView: SettingsPanel(kind: kind, pdf: nil, share: nil, close: {}))
+            host.frame = NSRect(x: 0, y: 0, width: 300, height: 330)
+            let win = NSWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
+            win.contentView = host
+            host.layoutSubtreeIfNeeded()
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+            let rep = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+            host.cacheDisplay(in: host.bounds, to: rep)
+            let png = try XCTUnwrap(rep.representation(using: .png, properties: [:]))
+            try png.write(to: URL(fileURLWithPath: "/tmp/qd_settings_\(name).png"))
+            XCTAssertGreaterThan(png.count, 2000)
+        }
     }
 }

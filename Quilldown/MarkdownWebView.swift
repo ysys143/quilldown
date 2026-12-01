@@ -13,6 +13,7 @@ struct MarkdownWebView: NSViewRepresentable {
     @AppStorage(PlainTextStyle.lineKey) private var plainLine = PlainTextStyle.defaultLine
     @AppStorage(PlainTextStyle.bgKey) private var plainBg = "default"
     @AppStorage(PlainTextStyle.customKey) private var plainCustom = "#ffffff"
+    @AppStorage(ChromePrefs.txtMarkdownKey) private var txtMarkdown = false
 
     var styleJSON: String {
         PlainTextStyle.json(font: plainFont, size: plainSize, line: plainLine, bg: plainBg, custom: plainCustom)
@@ -79,7 +80,8 @@ struct MarkdownWebView: NSViewRepresentable {
         }
 
         /// .txt 파일은 마크다운으로 해석하지 않고 원문 그대로 보인다(render.html renderPlain).
-        var plainArg: String { parent?.fileURL?.pathExtension.lowercased() == "txt" ? "true" : "false" }
+        var plainArg: String { parent?.fileURL?.pathExtension.lowercased() == "txt" && !ChromePrefs.txtAsMarkdown ? "true" : "false" }
+        var lastPlainArg = ""
 
         private func encodeJSONString(_ value: String) -> String? {
             guard let jsonData = try? JSONEncoder().encode(value),
@@ -245,6 +247,9 @@ struct MarkdownWebView: NSViewRepresentable {
         }
 
         let markdownChanged = context.coordinator.currentMarkdown != markdown
+        // The ".txt as Markdown" setting changes how the same text is drawn, so draw it again.
+        let plainChanged = !context.coordinator.lastPlainArg.isEmpty && context.coordinator.lastPlainArg != context.coordinator.plainArg
+        context.coordinator.lastPlainArg = context.coordinator.plainArg
 
         if context.coordinator.styleJSON != styleJSON {
             context.coordinator.styleJSON = styleJSON
@@ -254,7 +259,7 @@ struct MarkdownWebView: NSViewRepresentable {
         }
 
         if context.coordinator.pageLoaded {
-            if markdownChanged || baseDirChanged {
+            if markdownChanged || baseDirChanged || plainChanged {
                 context.coordinator.renderContent(markdown)
             }
         } else if markdownChanged {

@@ -10,7 +10,11 @@ struct ContentView: View {
         return PlainTextStyle.presets.first(where: { $0.id == plainBg })?.bg
     }
 
-    private var isPlainText: Bool { fileURL?.pathExtension.lowercased() == "txt" }
+    @AppStorage(ChromePrefs.hiddenKey) private var gearHidden = false
+    @AppStorage(ChromePrefs.txtMarkdownKey) private var txtMarkdown = false
+    /// A .txt file shows as plain text unless the setting formats it as Markdown.
+    private var isPlainText: Bool { fileURL?.pathExtension.lowercased() == "txt" && !txtMarkdown }
+    private var settingsKind: SettingsKind { fileURL?.pathExtension.lowercased() == "txt" ? .text : .markdown }
 
     @StateObject private var syncCoordinator = SyncCoordinator()
     @State private var tocItems: [TOCItem] = []
@@ -51,6 +55,7 @@ struct ContentView: View {
         }
         .frame(minWidth: 900, minHeight: 600)
         .background(QD.bg)
+        .overlay(alignment: .bottomTrailing) { if !gearHidden { FloatingGear(kind: settingsKind).padding(18) } }
         .background(WindowTint(hex: windowBackgroundHex))
         .onAppear {
             tocItems = isPlainText ? [] : parseTableOfContents(from: document.text)
@@ -209,11 +214,14 @@ struct ContentView: View {
 
     @ViewBuilder
     private var toolbarSearch: some View {
-        if isSearchVisible && viewMode != .editor {
-            PreviewSearchBar(query: $searchQuery, isVisible: $isSearchVisible)
-        } else {
-            Button(action: invokeFind) { Image(systemName: "magnifyingglass") }
-                .help("Find (Cmd+F)")
+        HStack(spacing: 6) {
+            if isSearchVisible && viewMode != .editor {
+                PreviewSearchBar(query: $searchQuery, isVisible: $isSearchVisible)
+            } else {
+                Button(action: invokeFind) { Image(systemName: "magnifyingglass") }
+                    .help("Find (Cmd+F)")
+            }
+            if gearHidden { BarGear(kind: settingsKind) }
         }
     }
 

@@ -71,18 +71,53 @@ final class SlidesViewController: NSViewController, WKScriptMessageHandler, WKNa
 
     required init?(coder: NSCoder) { fatalError() }
 
+    private let gearHost = NSHostingView(rootView: SlidesGear())
+    private var gearBottom: [NSLayoutConstraint] = []
+    private var gearTop: [NSLayoutConstraint] = []
+
     override func loadView() {
         web.setValue(false, forKey: "drawsBackground")
-        view = web
+        let container = NSView()
+        web.translatesAutoresizingMaskIntoConstraints = false
+        gearHost.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(web)
+        container.addSubview(gearHost)
+        NSLayoutConstraint.activate([
+            web.leadingAnchor.constraint(equalTo: container.leadingAnchor), web.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            web.topAnchor.constraint(equalTo: container.topAnchor), web.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+        ])
+        // The floating gear sits in the lower right; once hidden it moves to a small gear at the top right.
+        gearBottom = [gearHost.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -18),
+                      gearHost.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -18)]
+        gearTop = [gearHost.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -12),
+                   gearHost.topAnchor.constraint(equalTo: container.topAnchor, constant: 38)]
+        view = container
+        applyGearPlacement()
+        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.applyGearPlacement()
+        }
         preferredContentSize = NSSize(width: 1100, height: 760)
         guard let base = Bundle.main.resourceURL?.appendingPathComponent("slides") else { return }
         web.loadFileURL(base.appendingPathComponent("slides.html"), allowingReadAccessTo: base)
+    }
+
+    private var inFullScreen = false
+
+    private func applyGearPlacement() {
+        let hidden = UserDefaults.standard.bool(forKey: ChromePrefs.hiddenKey)
+        NSLayoutConstraint.deactivate(hidden ? gearBottom : gearTop)
+        NSLayoutConstraint.activate(hidden ? gearTop : gearBottom)
+        gearHost.isHidden = inFullScreen
+        // keep the page's own buttons clear of the floating gear
+        let inset = (hidden || inFullScreen) ? 16 : 68
+        web.evaluateJavaScript("window.QDSlides && QDSlides.setBottomInset(\(inset))", completionHandler: nil)
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         let b64 = data.base64EncodedString()
         let js = "QDSlides.openB64(b64, key)"
         webView.callAsyncJavaScript(js, arguments: ["b64": b64, "key": key], in: nil, in: .page) { _ in }
+        applyGearPlacement()
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -101,11 +136,24 @@ final class SlidesViewController: NSViewController, WKScriptMessageHandler, WKNa
         // The Esc key and the green button also change full screen: keep the page in step with the real window state.
         NotificationCenter.default.addObserver(forName: NSWindow.didEnterFullScreenNotification, object: w, queue: .main) { [weak self] _ in
             self?.web.evaluateJavaScript("QDSlides.setFullscreen(true, true)", completionHandler: nil)
+            self?.inFullScreen = true; self?.applyGearPlacement()
         }
         NotificationCenter.default.addObserver(forName: NSWindow.didExitFullScreenNotification, object: w, queue: .main) { [weak self] _ in
             self?.web.evaluateJavaScript("QDSlides.setFullscreen(false, true)", completionHandler: nil)
+            self?.inFullScreen = false; self?.applyGearPlacement()
         }
     }
 
     deinit { NotificationCenter.default.removeObserver(self); web.configuration.userContentController.removeScriptMessageHandler(forName: "qd") }
+}
+
+/// The slides window's gear: floating in the lower right, small when the floating button is hidden.
+struct SlidesGear: View {
+    @AppStorage(ChromePrefs.hiddenKey) private var hidden = false
+    var body: some View {
+        Group {
+            if hidden { BarGear(kind: .slides) } else { FloatingGear(kind: .slides) }
+        }
+        .fixedSize()
+    }
 }
