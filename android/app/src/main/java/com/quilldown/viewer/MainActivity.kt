@@ -36,7 +36,6 @@ class MainActivity : androidx.activity.ComponentActivity() {
     private lateinit var pdf: PdfViewer
     private lateinit var emptyState: View
     private lateinit var recentList: LinearLayout
-    private lateinit var recentHeader: TextView
     private lateinit var toolbar: Toolbar
 
     private lateinit var recent: RecentFilesStore
@@ -81,7 +80,6 @@ class MainActivity : androidx.activity.ComponentActivity() {
         pdf = PdfViewer(this, pdfWeb).also { it.setup() }
         emptyState = findViewById(R.id.empty_state)
         recentList = findViewById(R.id.recent_list)
-        recentHeader = findViewById(R.id.recent_header)
 
         toolbar.title = getString(R.string.app_name)
         toolbar.inflateMenu(R.menu.main_menu)
@@ -283,36 +281,39 @@ class MainActivity : androidx.activity.ComponentActivity() {
         val entries = recent.load()
         recentList.removeAllViews()
         val lead = findViewById<TextView>(R.id.empty_lead)
-        if (entries.isEmpty()) {
-            recentHeader.text = getString(R.string.app_name)
-            lead.visibility = View.VISIBLE
-            return
-        }
-        recentHeader.text = getString(R.string.recent_files)
-        lead.visibility = View.GONE
+        lead.visibility = if (entries.isEmpty()) View.VISIBLE else View.GONE
+        if (entries.isEmpty()) return
         val inflater = LayoutInflater.from(this)
-        val now = System.currentTimeMillis()
-        fun whenText(at: Long): String =
-            if (now - at < 7L * android.text.format.DateUtils.DAY_IN_MILLIS)
-                android.text.format.DateUtils.getRelativeTimeSpanString(at, now, android.text.format.DateUtils.DAY_IN_MILLIS).toString()
-            else android.text.format.DateUtils.formatDateTime(this, at,
-                android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_ABBREV_MONTH)
+        fun dayStart(t: Long) = java.util.Calendar.getInstance().apply {
+            timeInMillis = t; set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        val today = dayStart(System.currentTimeMillis())
+        val day = 24L * 60 * 60 * 1000
+        fun group(at: Long) = when {
+            at >= today -> "TODAY"
+            at >= today - day -> "YESTERDAY"
+            else -> "EARLIER"
+        }
+        var lastGroup = ""
         entries.forEach { entry ->
+            val g = group(entry.openedAt)
+            if (g != lastGroup) {
+                lastGroup = g
+                (inflater.inflate(R.layout.item_section, recentList, false) as TextView).also { it.text = g; recentList.addView(it) }
+            }
             val row = inflater.inflate(R.layout.item_recent, recentList, false)
             row.findViewById<TextView>(R.id.item_name).text = entry.name
             val icon = row.findViewById<android.widget.ImageView>(R.id.item_icon)
             val lower = entry.name.lowercase()
-            val kind = when {
-                entry.preview == "PDF" || lower.endsWith(".pdf") -> Triple("PDF", R.drawable.ic_file_text, R.color.qd_pdf)
-                lower.endsWith(".txt") -> Triple("TXT", R.drawable.ic_file, R.color.qd_txt)
-                else -> Triple("MD", R.drawable.ic_file_text, R.color.qd_accent)
+            val color = when {
+                entry.preview == "PDF" || lower.endsWith(".pdf") -> R.color.qd_pdf
+                lower.endsWith(".txt") -> R.color.qd_txt
+                else -> R.color.qd_accent
             }
-            icon.setImageResource(kind.second)
-            icon.imageTintList = android.content.res.ColorStateList.valueOf(getColor(kind.third))
-            row.findViewById<TextView>(R.id.item_meta).text =
-                listOf(kind.first, if (entry.size > 0) humanSize(entry.size) else null, whenText(entry.openedAt)).filterNotNull().joinToString("  ·  ")
-            // Every row reserves two description lines, so all rows have the same height and spacing.
-            row.findViewById<TextView>(R.id.item_preview).text = entry.preview.takeIf { it.isNotBlank() && it != "PDF" } ?: if (kind.first == "PDF") "PDF document" else "No preview"
+            icon.setImageResource(if (lower.endsWith(".txt")) R.drawable.ic_file else R.drawable.ic_file_text)
+            icon.imageTintList = android.content.res.ColorStateList.valueOf(getColor(color))
+            row.findViewById<TextView>(R.id.item_meta).text = if (entry.size > 0) humanSize(entry.size) else ""
             row.setOnClickListener { openUri(entry.uri, persistGrant = false) }
             recentList.addView(row)
         }

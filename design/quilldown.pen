@@ -1819,6 +1819,722 @@
           ]
         }
       ]
+    },
+    {
+      "type": "frame",
+      "id": "rx809",
+      "x": 3040,
+      "y": 0,
+      "name": "v3/Android Home (compact)",
+      "theme": {
+        "mode": "light"
+      },
+      "clip": true,
+      "width": 360,
+      "height": 760,
+      "fill": "$bg",
+      "layout": "vertical",
+      "children": [
+        {
+          "type": "frame",
+          "id": "Qrwxq",
+          "name": "StatusBar",
+          "width": "fill_container",
+          "height": 24,
+          "padding": [
+            0,
+            20
+          ],
+          "justifyContent": "space_between",
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "text",
+              "id": "s0hDg",
+              "name": "Time",
+              "fill": "$text",
+              "content": "9:41",
+              "fontFamily": "$font-ui",
+              "fontSize": 11,
+              "fontWeight": "600"
+            },
+            {
+              "type": "icon",
+              "id": "p4IiS",
+              "name": "Battery",
+              "width": 14,
+              "height": 14,
+              "icon": "battery-full",
+              "library": "lucide",
+              "weight": 500,
+              "fill": "$text"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "iQ7hJ",
+          "name": "TopBar",
+          "width": "fill_container",
+          "height": 40,
+          "padding": [
+            0,
+            8,
+            0,
+            20
+          ],
+          "justifyContent": "space_between",
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "text",
+              "id": "OjyN6",
+              "name": "Wordmark",
+              "fill": "$text",
+              "content": "Quilldown",
+              "fontFamily": "$font-ui",
+              "fontSize": 13,
+              "fontWeight": "700",
+              "letterSpacing": -0.1
+            },
+            {
+              "type": "frame",
+              "id": "Voksi",
+              "name": "Actions",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "iItIl",
+                  "name": "search",
+                  "width": 34,
+                  "height": 34,
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "ZcL5Z",
+                      "name": "Glyph",
+                      "width": 17,
+                      "height": 17,
+                      "icon": "search",
+                      "library": "lucide",
+                      "weight": 500,
+                      "fill": "$text-2"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "R1Llsu",
+                  "name": "ellipsis",
+                  "width": 34,
+                  "height": 34,
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "eTKF1",
+                      "name": "Glyph",
+                      "width": 17,
+                      "height": 17,
+                      "icon": "ellipsis",
+                      "library": "lucide",
+                      "weight": 500,
+                      "fill": "$text-2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "sSEwK",
+          "name": "List",
+          "width": "fill_container",
+          "layout": "vertical",
+          "padding": [
+            4,
+            0,
+            0,
+            0
+          ],
+          "children": [
+            {
+              "type": "frame",
+              "id": "zluqa",
+              "name": "SectionPad",
+              "width": "fill_container",
+              "padding": [
+                12,
+                20,
+                2,
+                20
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "Ggot7",
+                  "name": "Section TODAY",
+                  "fill": "$text-2",
+                  "content": "TODAY",
+                  "fontFamily": "$font-ui",
+                  "fontSize": 10,
+                  "fontWeight": "700",
+                  "letterSpacing": 0.9
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "P517k",
+              "name": "Row doc.pdf",
+              "width": "fill_container",
+              "height": 36,
+              "gap": 10,
+              "padding": [
+                0,
+                20
+              ],
+              "justifyContent": "space_between",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "upVW9",
+                  "name": "Left",
+                  "gap": 10,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "m9s2G",
+                      "name": "Kind",
+                      "width": 14,
+                      "height": 14,
+                      "icon": "file-text",
+                      "library": "lucide",
+                      "weight": 500,
+                      "fill": "$pdf"
+                    },
+                    {
+                      "type": "text",
+                      "id": "rs0gp",
+                      "name": "Name",
+                      "fill": "$text",
+                      "content": "doc.pdf",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 13,
+                      "fontWeight": "500",
+                      "letterSpacing": -0.1
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "WTQE2",
+                  "name": "Size",
+                  "fill": "$text-2",
+                  "content": "18 KB",
+                  "fontFamily": "$font-ui",
+                  "fontSize": 10.5,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "G2O0fk",
+              "name": "Row notes.md",
+              "width": "fill_container",
+              "height": 36,
+              "gap": 10,
+              "padding": [
+                0,
+                20
+              ],
+              "justifyContent": "space_between",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "d5Zipo",
+                  "name": "Left",
+                  "gap": 10,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "FyAZV",
+                      "name": "Kind",
+                      "width": 14,
+                      "height": 14,
+                      "icon": "file-text",
+                      "library": "lucide",
+                      "weight": 500,
+                      "fill": "$accent"
+                    },
+                    {
+                      "type": "text",
+                      "id": "apREl",
+                      "name": "Name",
+                      "fill": "$text",
+                      "content": "notes.md",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 13,
+                      "fontWeight": "500",
+                      "letterSpacing": -0.1
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "z8eHA",
+                  "name": "Size",
+                  "fill": "$text-2",
+                  "content": "2 KB",
+                  "fontFamily": "$font-ui",
+                  "fontSize": 10.5,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "g2ZCj",
+              "name": "Row t.txt",
+              "width": "fill_container",
+              "height": 36,
+              "gap": 10,
+              "padding": [
+                0,
+                20
+              ],
+              "justifyContent": "space_between",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "m8PKoq",
+                  "name": "Left",
+                  "gap": 10,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "aAPBB",
+                      "name": "Kind",
+                      "width": 14,
+                      "height": 14,
+                      "icon": "file",
+                      "library": "lucide",
+                      "weight": 500,
+                      "fill": "$txt"
+                    },
+                    {
+                      "type": "text",
+                      "id": "E0T2K",
+                      "name": "Name",
+                      "fill": "$text",
+                      "content": "t.txt",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 13,
+                      "fontWeight": "500",
+                      "letterSpacing": -0.1
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "YS1Gc",
+                  "name": "Size",
+                  "fill": "$text-2",
+                  "content": "170 B",
+                  "fontFamily": "$font-ui",
+                  "fontSize": 10.5,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "P9XNEE",
+              "name": "SectionPad",
+              "width": "fill_container",
+              "padding": [
+                12,
+                20,
+                2,
+                20
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "R434l",
+                  "name": "Section YESTERDAY",
+                  "fill": "$text-2",
+                  "content": "YESTERDAY",
+                  "fontFamily": "$font-ui",
+                  "fontSize": 10,
+                  "fontWeight": "700",
+                  "letterSpacing": 0.9
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "m0rzLx",
+              "name": "Row README.md",
+              "width": "fill_container",
+              "height": 36,
+              "gap": 10,
+              "padding": [
+                0,
+                20
+              ],
+              "justifyContent": "space_between",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "WQvqK",
+                  "name": "Left",
+                  "gap": 10,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "Tj7cc",
+                      "name": "Kind",
+                      "width": 14,
+                      "height": 14,
+                      "icon": "file-text",
+                      "library": "lucide",
+                      "weight": 500,
+                      "fill": "$accent"
+                    },
+                    {
+                      "type": "text",
+                      "id": "O6fQrF",
+                      "name": "Name",
+                      "fill": "$text",
+                      "content": "README.md",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 13,
+                      "fontWeight": "500",
+                      "letterSpacing": -0.1
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "SnUtX",
+                  "name": "Size",
+                  "fill": "$text-2",
+                  "content": "9 KB",
+                  "fontFamily": "$font-ui",
+                  "fontSize": 10.5,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "f210hC",
+              "name": "Row paper.pdf",
+              "width": "fill_container",
+              "height": 36,
+              "gap": 10,
+              "padding": [
+                0,
+                20
+              ],
+              "justifyContent": "space_between",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "VK4gb",
+                  "name": "Left",
+                  "gap": 10,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "QDZIN",
+                      "name": "Kind",
+                      "width": 14,
+                      "height": 14,
+                      "icon": "file-text",
+                      "library": "lucide",
+                      "weight": 500,
+                      "fill": "$pdf"
+                    },
+                    {
+                      "type": "text",
+                      "id": "yqB1X",
+                      "name": "Name",
+                      "fill": "$text",
+                      "content": "paper.pdf",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 13,
+                      "fontWeight": "500",
+                      "letterSpacing": -0.1
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "BYRjX",
+                  "name": "Size",
+                  "fill": "$text-2",
+                  "content": "2.4 MB",
+                  "fontFamily": "$font-ui",
+                  "fontSize": 10.5,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "HjTa6",
+              "name": "SectionPad",
+              "width": "fill_container",
+              "padding": [
+                12,
+                20,
+                2,
+                20
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "dRrrS",
+                  "name": "Section EARLIER",
+                  "fill": "$text-2",
+                  "content": "EARLIER",
+                  "fontFamily": "$font-ui",
+                  "fontSize": 10,
+                  "fontWeight": "700",
+                  "letterSpacing": 0.9
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "uhazj",
+              "name": "Row todo.txt",
+              "width": "fill_container",
+              "height": 36,
+              "gap": 10,
+              "padding": [
+                0,
+                20
+              ],
+              "justifyContent": "space_between",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "Jqqdr",
+                  "name": "Left",
+                  "gap": 10,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "Ne89P",
+                      "name": "Kind",
+                      "width": 14,
+                      "height": 14,
+                      "icon": "file",
+                      "library": "lucide",
+                      "weight": 500,
+                      "fill": "$txt"
+                    },
+                    {
+                      "type": "text",
+                      "id": "URRcA",
+                      "name": "Name",
+                      "fill": "$text",
+                      "content": "todo.txt",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 13,
+                      "fontWeight": "500",
+                      "letterSpacing": -0.1
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "r8hYp",
+                  "name": "Size",
+                  "fill": "$text-2",
+                  "content": "1 KB",
+                  "fontFamily": "$font-ui",
+                  "fontSize": 10.5,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "dG9kn",
+              "name": "Row design.md",
+              "width": "fill_container",
+              "height": 36,
+              "gap": 10,
+              "padding": [
+                0,
+                20
+              ],
+              "justifyContent": "space_between",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "m3hVc",
+                  "name": "Left",
+                  "gap": 10,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "iLaiZ",
+                      "name": "Kind",
+                      "width": 14,
+                      "height": 14,
+                      "icon": "file-text",
+                      "library": "lucide",
+                      "weight": 500,
+                      "fill": "$accent"
+                    },
+                    {
+                      "type": "text",
+                      "id": "gFWbs",
+                      "name": "Name",
+                      "fill": "$text",
+                      "content": "design.md",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 13,
+                      "fontWeight": "500",
+                      "letterSpacing": -0.1
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "D7KyG",
+                  "name": "Size",
+                  "fill": "$text-2",
+                  "content": "14 KB",
+                  "fontFamily": "$font-ui",
+                  "fontSize": 10.5,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "jgTIE",
+              "name": "Row manual.pdf",
+              "width": "fill_container",
+              "height": 36,
+              "gap": 10,
+              "padding": [
+                0,
+                20
+              ],
+              "justifyContent": "space_between",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "w8CKB",
+                  "name": "Left",
+                  "gap": 10,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "Tbm4o",
+                      "name": "Kind",
+                      "width": 14,
+                      "height": 14,
+                      "icon": "file-text",
+                      "library": "lucide",
+                      "weight": 500,
+                      "fill": "$pdf"
+                    },
+                    {
+                      "type": "text",
+                      "id": "qMnTU",
+                      "name": "Name",
+                      "fill": "$text",
+                      "content": "manual.pdf",
+                      "fontFamily": "$font-ui",
+                      "fontSize": 13,
+                      "fontWeight": "500",
+                      "letterSpacing": -0.1
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "DqYF2",
+                  "name": "Size",
+                  "fill": "$text-2",
+                  "content": "6.1 MB",
+                  "fontFamily": "$font-ui",
+                  "fontSize": 10.5,
+                  "fontWeight": "normal"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "oQp13",
+          "layoutPosition": "absolute",
+          "x": 304,
+          "y": 704,
+          "name": "OpenFab",
+          "width": 40,
+          "height": 40,
+          "fill": "$ink",
+          "cornerRadius": 20,
+          "effect": {
+            "type": "shadow",
+            "shadowType": "outer",
+            "color": "#00000038",
+            "offset": {
+              "x": 0,
+              "y": 4
+            },
+            "blur": 14
+          },
+          "justifyContent": "center",
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "icon",
+              "id": "m19M7",
+              "name": "Plus",
+              "width": 18,
+              "height": 18,
+              "icon": "plus",
+              "library": "lucide",
+              "weight": 500,
+              "fill": "$on-ink"
+            }
+          ]
+        }
+      ]
     }
   ],
   "themes": {
