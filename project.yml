@@ -65,6 +65,13 @@ targets:
             LSHandlerRank: Alternate
             LSItemContentTypes:
               - com.adobe.pdf
+          - NSDocumentClass: SlidesDocument
+            CFBundleTypeName: PowerPoint Presentation
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - org.openxmlformats.presentationml.presentation
+              - com.microsoft.powerpoint.ppt
         UTImportedTypeDeclarations:
           - UTTypeIdentifier: net.daringfireball.markdown
             UTTypeDescription: Markdown Document

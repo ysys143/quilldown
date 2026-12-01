@@ -35,6 +35,8 @@
                 <data android:pathPattern=".*\\.mkd" />
                 <data android:pathPattern=".*\\.txt" />
                 <data android:pathPattern=".*\\.pdf" />
+                <data android:pathPattern=".*\\.pptx" />
+                <data android:pathPattern=".*\\.ppt" />
             </intent-filter>
 
             <!-- Open from MIME type (e.g. Share sheets, Gmail, Drive) -->
@@ -46,6 +48,8 @@
                 <data android:mimeType="text/x-markdown" />
                 <data android:mimeType="text/plain" />
                 <data android:mimeType="application/pdf" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.presentationml.presentation" />
+                <data android:mimeType="application/vnd.ms-powerpoint" />
             </intent-filter>
         </activity>
         <provider

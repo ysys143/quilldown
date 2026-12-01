@@ -1,0 +1,96 @@
+package com.quilldown.viewer
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.pm.ActivityInfo
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Toast
+import android.app.Activity
+import org.json.JSONObject
+import java.io.File
+import java.util.concurrent.Executors
+
+/**
+ * .pptx viewer. The same slides.html / slides.js as macOS (Quilldown/Resources/slides) run in a WebView served from the
+ * fake origin https://qd.local. The deck is read with JSZip in the page; nothing is uploaded.
+ */
+class SlidesViewer(private val activity: Activity, val web: WebView) {
+    private val context: Context = activity
+    private val main = Handler(Looper.getMainLooper())
+    private val io = Executors.newSingleThreadExecutor()
+    private val prefs = context.getSharedPreferences("slides_prefs", Context.MODE_PRIVATE)
+    private val docFile = File(context.cacheDir, "view.pptx")
+    private var loaded = false
+    private var pendingOpen: String? = null
+    var dark = false
+
+    @SuppressLint("SetJavaScriptEnabled")
+    fun setup() {
+        with(web.settings) { javaScriptEnabled = true; domStorageEnabled = true; setSupportZoom(false) }
+        web.addJavascriptInterface(Bridge(), "QD")
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                val url = request.url
+                if (url.host != HOST) return null
+                val path = url.path.orEmpty().trimStart('/')
+                return runCatching {
+                    if (path == "doc.pptx") {
+                        WebResourceResponse("application/octet-stream", null, 200, "OK", mapOf("Cache-Control" to "no-store"), docFile.inputStream())
+                    } else {
+                        val rel = if (path.isEmpty()) "slides/slides.html" else "slides/$path"
+                        val mime = when (path.substringAfterLast('.')) { "html", "" -> "text/html"; "js" -> "application/javascript"; else -> "application/octet-stream" }
+                        WebResourceResponse(mime, "utf-8", context.assets.open(rel))
+                    }
+                }.getOrNull()
+            }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                loaded = true
+                web.evaluateJavascript("document.documentElement.classList.toggle('dark', $dark);", null)
+                pendingOpen?.let { web.evaluateJavascript(it, null); pendingOpen = null }
+            }
+        }
+    }
+
+    fun open(uri: Uri, key: String, done: (String?) -> Unit) {
+        io.execute {
+            val ok = runCatching {
+                context.contentResolver.openInputStream(uri)!!.use { i -> docFile.outputStream().use { o -> i.copyTo(o) } }
+            }.isSuccess
+            main.post {
+                if (!ok) { done("Could not open this presentation"); return@post }
+                val js = "QDSlides.open(${JSONObject().put("url", "/doc.pptx?" + System.nanoTime()).put("key", key)});"
+                if (loaded) web.evaluateJavascript(js, null) else { pendingOpen = js; web.loadUrl("https://$HOST/slides.html") }
+                done(null)
+            }
+        }
+    }
+
+    fun copyOpenTo(dest: File) { io.execute { runCatching { docFile.copyTo(dest, overwrite = true) } } }
+
+    /** Back to automatic orientation when the deck is closed. */
+    fun release() { activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+
+    inner class Bridge {
+        @JavascriptInterface fun getPref(k: String): String = prefs.getString(k, "") ?: ""
+        @JavascriptInterface fun setPref(k: String, v: String) { prefs.edit().putString(k, v).apply() }
+        @JavascriptInterface fun pageChanged(i: Int, n: Int) {}
+        @JavascriptInterface fun toast(t: String) { main.post { Toast.makeText(context, t, Toast.LENGTH_SHORT).show() } }
+        /** The rotate button: switches between landscape and portrait, regardless of the system auto-rotate setting. */
+        @JavascriptInterface fun rotate() {
+            main.post {
+                val land = context.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                activity.requestedOrientation = if (land) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            }
+        }
+    }
+
+    companion object { const val HOST = "qd.local" }
+}

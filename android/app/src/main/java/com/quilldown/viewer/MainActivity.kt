@@ -34,6 +34,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
 
     private lateinit var webView: WebView
     private lateinit var pdfWeb: WebView
+    private lateinit var slidesWeb: WebView
+    private lateinit var slides: SlidesViewer
     private lateinit var pdf: PdfViewer
     private lateinit var emptyState: View
     private lateinit var recentList: LinearLayout
@@ -54,7 +56,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
                     type = "*/*"
                     putExtra(
                         Intent.EXTRA_MIME_TYPES,
-                        arrayOf("text/markdown", "text/x-markdown", "text/plain", "application/pdf", "*/*"),
+                        arrayOf("text/markdown", "text/x-markdown", "text/plain", "application/pdf", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/vnd.ms-powerpoint", "*/*"),
                     )
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
@@ -88,6 +90,11 @@ class MainActivity : androidx.activity.ComponentActivity() {
         webView = findViewById(R.id.web_view)
         pdfWeb = findViewById(R.id.pdf_web)
         pdf = PdfViewer(this, pdfWeb).also { it.setup() }
+        slidesWeb = findViewById(R.id.slides_web)
+        slides = SlidesViewer(this, slidesWeb).also {
+            it.dark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+            it.setup()
+        }
         emptyState = findViewById(R.id.empty_state)
         recentList = findViewById(R.id.recent_list)
 
@@ -274,6 +281,16 @@ class MainActivity : androidx.activity.ComponentActivity() {
             openPdf(uri, src, qName, qSize)
             return
         }
+        if (qName.lowercase().endsWith(".pptx") || type == "application/vnd.openxmlformats-officedocument.presentationml.presentation") {
+            openSlides(uri, src, qName, qSize)
+            return
+        }
+        if (qName.lowercase().endsWith(".ppt") || type == "application/vnd.ms-powerpoint") {
+            android.widget.Toast.makeText(this, "Old .ppt files are not supported. Save the deck as .pptx and open that.", android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+        slidesWeb.visibility = View.GONE
+        slides.release()
         pdfWeb.visibility = View.GONE
         toolbar.subtitle = null
         setPdfMenu(false)
@@ -325,6 +342,29 @@ class MainActivity : androidx.activity.ComponentActivity() {
             webView.visibility = View.GONE
             pdfWeb.visibility = View.VISIBLE
             setPdfMenu(true)
+        }
+    }
+
+    private fun openSlides(uri: Uri, src: Uri, name: String, size: Long) {
+        slides.open(src, uri.toString()) { err ->
+            if (err != null) {
+                android.widget.Toast.makeText(this, err, android.widget.Toast.LENGTH_LONG).show()
+                renderEmptyState()
+                return@open
+            }
+            recent.add(uri, name, size, "Slides")
+            if (src == uri) slides.copyOpenTo(recent.cacheFile(uri))
+            toolbar.title = name
+            toolbar.subtitle = null
+            applyBars(null)
+            updateFabs(false)
+            emptyState.visibility = View.GONE
+            toolbar.menu.findItem(R.id.action_search)?.isVisible = false
+            webView.visibility = View.GONE
+            pdfWeb.visibility = View.GONE
+            slidesWeb.visibility = View.VISIBLE
+            setPdfMenu(false)
+            toolbar.menu.findItem(R.id.action_text_settings)?.isVisible = false
         }
     }
 
@@ -382,6 +422,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
         toolbar.menu.findItem(R.id.action_search)?.isVisible = true
         applyBars(null)
         updateFabs(false)
+        slidesWeb.visibility = View.GONE
+        slides.release()
         val q = findViewById<android.widget.EditText>(R.id.filter_input).text.toString().trim().lowercase()
         val entries = recent.load().filter { q.isEmpty() || it.name.lowercase().contains(q) }
         recentList.removeAllViews()
@@ -413,6 +455,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
             val lower = entry.name.lowercase()
             val color = when {
                 entry.preview == "PDF" || entry.preview.endsWith(" pages") || entry.preview == "1 page" || lower.endsWith(".pdf") -> R.color.qd_pdf
+                lower.endsWith(".pptx") || lower.endsWith(".ppt") || entry.preview == "Slides" -> R.color.qd_slides
                 lower.endsWith(".txt") -> R.color.qd_txt
                 else -> R.color.qd_accent
             }
