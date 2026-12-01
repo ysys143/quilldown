@@ -72,7 +72,33 @@ targets:
             LSItemContentTypes:
               - org.openxmlformats.presentationml.presentation
               - com.microsoft.powerpoint.ppt
+          - NSDocumentClass: HwpDocument
+            CFBundleTypeName: Hangul Document
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - com.hancom.hwp
+              - com.hancom.hwpx
         UTImportedTypeDeclarations:
+          - UTTypeIdentifier: com.hancom.hwp
+            UTTypeDescription: Hangul Word Processor Document
+            UTTypeConformsTo:
+              - public.data
+              - public.content
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - hwp
+              public.mime-type:
+                - application/x-hwp
+                - application/haansofthwp
+          - UTTypeIdentifier: com.hancom.hwpx
+            UTTypeDescription: Hangul Open XML Document
+            UTTypeConformsTo:
+              - public.data
+              - public.content
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - hwpx
           - UTTypeIdentifier: net.daringfireball.markdown
             UTTypeDescription: Markdown Document
             UTTypeConformsTo:
@@ -94,7 +120,7 @@ targets:
     postCompileScripts:
       - name: Copy Web Resources
         script: |
-          rsync -a "${SRCROOT}/Quilldown/Resources/" "${BUILT_PRODUCTS_DIR}/${PRODUCT_NAME}.appex/Contents/Resources/"
+          rsync -a --exclude hwp/ "${SRCROOT}/Quilldown/Resources/" "${BUILT_PRODUCTS_DIR}/${PRODUCT_NAME}.appex/Contents/Resources/"
         basedOnDependencyAnalysis: false
     settings:
       base:

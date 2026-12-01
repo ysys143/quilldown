@@ -4,7 +4,7 @@ import AppKit
 /// One settings panel for every document window, the same entries as on Android: appearance, what the open document kind
 /// needs, and the floating-button option. It opens from a round gear button in the lower right, or from a small gear in
 /// the window bar once the floating button is hidden.
-enum SettingsKind { case markdown, text, pdf, slides }
+enum SettingsKind { case markdown, text, pdf, slides, hwp }
 
 enum ChromePrefs {
     static let hiddenKey = "floatingSettingsHidden"
