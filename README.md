@@ -321,7 +321,7 @@ xcrun stapler staple Quilldown.dmg
 
 ## Changelog
 
-### Unreleased
+### v1.2.10
 
 - Android: the Open File picker no longer greys out `.hwpx` files on pickers that treat the MIME list as an allow-list (it now offers every file; what opens is decided by the name and content).
 - Android: `.hwpx` (and `.hwp`, `.pdf`, `.md`, `.txt`, `.pptx`) files now show Quilldown in "Open with" when the file name has more than one dot (for example `report.v2.hwpx`), and Hancom's other MIME types for `.hwpx` (`application/vnd.hancom.hwpx`, `application/haansofthwpx`) are recognized too. A file manager that sends a file with no extension in its address and a generic type (`application/octet-stream`) is still not offered Quilldown; use Open File in the app for those.
