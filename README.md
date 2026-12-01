@@ -307,6 +307,11 @@ xcrun stapler staple Quilldown.dmg
 
 ## Changelog
 
+### v1.2.7
+
+- Android: the rotate button can be moved; settings and rotate snap into tidy slots in the lower right (settings on the right, one up sends the other to the corner); back arrow and Back key return to the Recent list.
+- Background, text color and font settings now apply to Markdown too; a setting formats `.txt` files as Markdown; files that are not `.txt` always render as Markdown.
+
 ### v1.2.6
 
 - Full screen for slides: only the slide is shown (Esc or Back leaves it); the rotate button stays available.
