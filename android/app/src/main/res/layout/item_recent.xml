@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/row_root"
     android:layout_width="match_parent"
-    android:layout_height="52dp"
+    android:layout_height="36dp"
     android:background="?android:attr/selectableItemBackground"
     android:clickable="true"
     android:focusable="true"
@@ -12,39 +12,31 @@
 
     <ImageView
         android:id="@+id/item_icon"
-        android:layout_width="18dp"
-        android:layout_height="18dp"
+        android:layout_width="14dp"
+        android:layout_height="14dp"
         android:importantForAccessibility="no"
         android:src="@drawable/ic_file_text" />
 
-    <LinearLayout
+    <TextView
+        android:id="@+id/item_name"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="14dp"
+        android:layout_marginStart="10dp"
         android:layout_weight="1"
-        android:orientation="vertical">
+        android:ellipsize="middle"
+        android:fontFamily="sans-serif-medium"
+        android:letterSpacing="-0.01"
+        android:maxLines="1"
+        android:textColor="@color/qd_text"
+        android:textSize="13sp" />
 
-        <TextView
-            android:id="@+id/item_name"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="middle"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="-0.01"
-            android:maxLines="1"
-            android:textColor="@color/qd_text"
-            android:textSize="14sp" />
-
-        <TextView
-            android:id="@+id/item_meta"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:singleLine="true"
-            android:textColor="@color/qd_text2"
-            android:textSize="11sp" />
-    </LinearLayout>
+    <TextView
+        android:id="@+id/item_meta"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:maxLines="1"
+        android:textColor="@color/qd_text2"
+        android:textSize="10.5sp" />
 
 </LinearLayout>

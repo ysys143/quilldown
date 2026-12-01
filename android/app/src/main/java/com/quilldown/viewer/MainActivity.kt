@@ -282,46 +282,38 @@ class MainActivity : androidx.activity.ComponentActivity() {
         recentList.removeAllViews()
         val lead = findViewById<TextView>(R.id.empty_lead)
         lead.visibility = if (entries.isEmpty()) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.recent_header_row).visibility = View.GONE
         if (entries.isEmpty()) return
         val inflater = LayoutInflater.from(this)
         fun dayStart(t: Long) = java.util.Calendar.getInstance().apply {
             timeInMillis = t; set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0)
             set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
         }.timeInMillis
-        val now = System.currentTimeMillis()
-        val today = dayStart(now)
+        val today = dayStart(System.currentTimeMillis())
         val day = 24L * 60 * 60 * 1000
-        fun whenText(at: Long): String = when {
-            at >= today -> android.text.format.DateUtils.formatDateTime(this, at, android.text.format.DateUtils.FORMAT_SHOW_TIME)
-            at >= today - day -> "Yesterday"
-            now - at < 7 * day -> android.text.format.DateUtils.formatDateTime(this, at, android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY or android.text.format.DateUtils.FORMAT_ABBREV_WEEKDAY)
-            else -> android.text.format.DateUtils.formatDateTime(this, at, android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_ABBREV_MONTH)
+        fun group(at: Long) = when {
+            at >= today -> "TODAY"
+            at >= today - day -> "YESTERDAY"
+            else -> "EARLIER"
         }
-        val header = findViewById<View>(R.id.recent_header_row)
-        header.visibility = View.VISIBLE
-        header.findViewById<TextView>(R.id.section_count).text = if (entries.size == 1) "1 file" else "${entries.size} files"
+        var lastGroup = ""
         entries.forEach { entry ->
+            val g = group(entry.openedAt)
+            if (g != lastGroup) {
+                lastGroup = g
+                (inflater.inflate(R.layout.item_section, recentList, false) as TextView).also { it.text = g; recentList.addView(it) }
+            }
             val row = inflater.inflate(R.layout.item_recent, recentList, false)
             row.findViewById<TextView>(R.id.item_name).text = entry.name
             val icon = row.findViewById<android.widget.ImageView>(R.id.item_icon)
             val lower = entry.name.lowercase()
-            val kind = when {
-                entry.preview.endsWith("pages") || entry.preview.endsWith("page") || entry.preview == "PDF" || lower.endsWith(".pdf") -> "PDF"
-                lower.endsWith(".txt") -> "TXT"
-                else -> "MD"
-            }
-            icon.setImageResource(if (kind == "TXT") R.drawable.ic_file else R.drawable.ic_file_text)
-            icon.imageTintList = android.content.res.ColorStateList.valueOf(getColor(when (kind) {
-                "PDF" -> R.color.qd_pdf
-                "TXT" -> R.color.qd_txt
+            val color = when {
+                entry.preview == "PDF" || lower.endsWith(".pdf") -> R.color.qd_pdf
+                lower.endsWith(".txt") -> R.color.qd_txt
                 else -> R.color.qd_accent
-            }))
-            // One quiet line under the name: type, size, when, and the description if there is one.
-            val desc = entry.preview.takeIf { it.isNotBlank() && it != "PDF" }.orEmpty()
-            row.findViewById<TextView>(R.id.item_meta).text =
-                listOfNotNull(kind, if (entry.size > 0) humanSize(entry.size) else null, whenText(entry.openedAt), desc.ifEmpty { null })
-                    .joinToString("  ·  ")
+            }
+            icon.setImageResource(if (lower.endsWith(".txt")) R.drawable.ic_file else R.drawable.ic_file_text)
+            icon.imageTintList = android.content.res.ColorStateList.valueOf(getColor(color))
+            row.findViewById<TextView>(R.id.item_meta).text = if (entry.size > 0) humanSize(entry.size) else ""
             row.setOnClickListener { openUri(entry.uri, persistGrant = false) }
             recentList.addView(row)
         }

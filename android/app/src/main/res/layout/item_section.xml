@@ -1,26 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="32dp"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:paddingHorizontal="20dp">
-
-    <TextView
-        android:id="@+id/section_label"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:letterSpacing="0.02"
-        android:text="@string/recent_files"
-        android:textColor="@color/qd_text2"
-        android:textSize="12sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/section_count"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:textColor="@color/qd_text2"
-        android:textSize="11sp" />
-</LinearLayout>
+    android:layout_height="wrap_content"
+    android:letterSpacing="0.09"
+    android:paddingStart="20dp"
+    android:paddingTop="14dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="2dp"
+    android:textColor="@color/qd_text2"
+    android:textSize="10sp"
+    android:textStyle="bold" />
