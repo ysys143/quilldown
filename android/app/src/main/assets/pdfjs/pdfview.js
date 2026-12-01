@@ -23,9 +23,7 @@ const QDPdf = (() => {
   const STROKE_W = { pen: 0.004, pencil: 0.0026, hl: 0.03 };
   const ALPHA = { pen: 1, pencil: 0.7, hl: 0.4 };
 
-  function layout() {
-    scroller.style.top = bars.offsetHeight + 'px';
-  }
+  function layout() {}
   window.addEventListener('resize', () => { layout(); markAllStale(); renderVisible(); });
 
   function msg(t) { $('msg').textContent = t || ''; }

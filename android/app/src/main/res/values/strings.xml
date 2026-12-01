@@ -3,7 +3,8 @@
     <string name="app_name">Quilldown</string>
     <string name="empty_state">Read Markdown, text and PDF. Mark up PDFs with a pen. Everything stays on your device.</string>
     <string name="open_file">Open file</string>
-    <string name="recent_files">RECENT</string>
+    <string name="open_file_short">Open</string>
+    <string name="recent_files">Recent</string>
     <string name="text_settings">Text file settings</string>
     <string name="share_pdf">Share PDF</string>
     <string name="share_pdf_marked">Share with markup</string>

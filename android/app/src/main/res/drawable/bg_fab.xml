@@ -2,8 +2,8 @@
 <ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#33FFFFFF">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="@color/qd_accent" />
-            <corners android:radius="14dp" />
+            <solid android:color="@color/qd_ink" />
+            <corners android:radius="26dp" />
         </shape>
     </item>
 </ripple>

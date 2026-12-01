@@ -17,10 +17,10 @@
         <item name="android:textColorSecondary">@color/qd_text2</item>
     </style>
     <style name="QDTitle" parent="@android:style/TextAppearance.Material.Widget.Toolbar.Title">
-        <item name="android:textSize">22sp</item>
+        <item name="android:textSize">17sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textColor">@color/qd_text</item>
-        <item name="android:letterSpacing">-0.02</item>
+        <item name="android:letterSpacing">-0.01</item>
     </style>
     <style name="QDSubtitle" parent="@android:style/TextAppearance.Material.Widget.Toolbar.Subtitle">
         <item name="android:textSize">12sp</item>

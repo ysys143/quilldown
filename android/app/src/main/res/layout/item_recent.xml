@@ -7,24 +7,20 @@
     android:clickable="true"
     android:focusable="true"
     android:orientation="horizontal"
-    android:padding="16dp">
+    android:paddingHorizontal="22dp"
+    android:paddingVertical="14dp">
 
-    <TextView
+    <ImageView
         android:id="@+id/item_icon"
-        android:layout_width="44dp"
-        android:layout_height="44dp"
-        android:background="@drawable/badge_md"
-        android:gravity="center"
-        android:text="MD"
-        android:letterSpacing="0.03"
-        android:textColor="@color/qd_accent"
-        android:textSize="12sp"
-        android:textStyle="bold" />
+        android:layout_width="26dp"
+        android:layout_height="26dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_file_text" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="14dp"
+        android:layout_marginStart="16dp"
         android:orientation="vertical">
 
         <TextView
@@ -32,35 +28,21 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="middle"
+            android:letterSpacing="-0.01"
             android:maxLines="1"
             android:textColor="@color/qd_text"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:textSize="17sp" />
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/item_meta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="3dp"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/item_meta"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textColor="@color/qd_text2"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/item_size"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:textColor="@color/qd_text2"
-                android:textSize="12sp" />
-        </LinearLayout>
+            android:ellipsize="end"
+            android:letterSpacing="0.01"
+            android:maxLines="1"
+            android:textColor="@color/qd_text2"
+            android:textSize="12sp" />
 
         <TextView
             android:id="@+id/item_preview"
@@ -68,10 +50,10 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:ellipsize="end"
-            android:maxLines="2"
             android:lineSpacingMultiplier="1.1"
+            android:maxLines="2"
             android:textColor="@color/qd_text2"
-            android:textSize="13sp"
+            android:textSize="14sp"
             android:visibility="gone" />
     </LinearLayout>
 

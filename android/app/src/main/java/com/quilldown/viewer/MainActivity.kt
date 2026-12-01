@@ -86,7 +86,6 @@ class MainActivity : androidx.activity.ComponentActivity() {
         toolbar.title = getString(R.string.app_name)
         toolbar.inflateMenu(R.menu.main_menu)
         toolbar.overflowIcon = getDrawable(R.drawable.ic_more)
-        recentList.clipToOutline = true
         plainStyle = PlainTextStyle(this)
         toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
@@ -276,34 +275,35 @@ class MainActivity : androidx.activity.ComponentActivity() {
     private fun renderEmptyState() {
         val entries = recent.load()
         recentList.removeAllViews()
+        val lead = findViewById<TextView>(R.id.empty_lead)
         if (entries.isEmpty()) {
-            recentHeader.visibility = View.GONE
+            recentHeader.text = getString(R.string.app_name)
+            lead.visibility = View.VISIBLE
             return
         }
-        recentHeader.visibility = View.VISIBLE
+        recentHeader.text = getString(R.string.recent_files)
+        lead.visibility = View.GONE
         val inflater = LayoutInflater.from(this)
-        val df = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+        val now = System.currentTimeMillis()
+        fun whenText(at: Long): String =
+            if (now - at < 7L * android.text.format.DateUtils.DAY_IN_MILLIS)
+                android.text.format.DateUtils.getRelativeTimeSpanString(at, now, android.text.format.DateUtils.DAY_IN_MILLIS).toString()
+            else android.text.format.DateUtils.formatDateTime(this, at,
+                android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_ABBREV_MONTH)
         entries.forEach { entry ->
             val row = inflater.inflate(R.layout.item_recent, recentList, false)
             row.findViewById<TextView>(R.id.item_name).text = entry.name
-            val badge = row.findViewById<TextView>(R.id.item_icon)
-            when {
-                entry.preview == "PDF" || entry.name.lowercase().endsWith(".pdf") ->
-                    { badge.text = "PDF"; badge.setBackgroundResource(R.drawable.badge_pdf); badge.setTextColor(getColor(R.color.qd_pdf)) }
-                entry.name.lowercase().endsWith(".txt") ->
-                    { badge.text = "TXT"; badge.setBackgroundResource(R.drawable.badge_txt); badge.setTextColor(getColor(R.color.qd_txt)) }
-                else -> { badge.text = "MD" }
+            val icon = row.findViewById<android.widget.ImageView>(R.id.item_icon)
+            val lower = entry.name.lowercase()
+            val kind = when {
+                entry.preview == "PDF" || lower.endsWith(".pdf") -> Triple("PDF", R.drawable.ic_file_text, R.color.qd_pdf)
+                lower.endsWith(".txt") -> Triple("TXT", R.drawable.ic_file, R.color.qd_txt)
+                else -> Triple("MD", R.drawable.ic_file_text, R.color.qd_accent)
             }
-            row.findViewById<TextView>(R.id.item_meta).text = df.format(Date(entry.openedAt))
-            row.findViewById<TextView>(R.id.item_size).text =
-                if (entry.size > 0) humanSize(entry.size) else ""
-            val previewView = row.findViewById<TextView>(R.id.item_preview)
-            if (entry.preview.isNotBlank() && entry.preview != "PDF") {
-                previewView.visibility = View.VISIBLE
-                previewView.text = entry.preview
-            } else {
-                previewView.visibility = View.GONE
-            }
+            icon.setImageResource(kind.second)
+            icon.imageTintList = android.content.res.ColorStateList.valueOf(getColor(kind.third))
+            row.findViewById<TextView>(R.id.item_meta).text =
+                listOf(kind.first, if (entry.size > 0) humanSize(entry.size) else null, whenText(entry.openedAt)).filterNotNull().joinToString("  ·  ")
             row.setOnClickListener { openUri(entry.uri, persistGrant = false) }
             recentList.addView(row)
         }

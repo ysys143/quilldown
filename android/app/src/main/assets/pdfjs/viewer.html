@@ -3,31 +3,34 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <style>
-  /* Tokens: design/quilldown.pen. Same values as res/values/colors.xml. */
-  :root{--bg:#F6F5F2;--surface:#fff;--surface2:#EEECE7;--line:#E3E0D9;--text:#1B1B1D;--text2:#6A6A71;--accent:#4F5BD5;--accent-soft:#E7E9FB;--on-accent:#fff;--shadow:0 6px 20px rgba(0,0,0,.18)}
-  @media (prefers-color-scheme:dark){:root{--bg:#121214;--surface:#1C1C1F;--surface2:#27272B;--line:#2F2F34;--text:#F3F3F4;--text2:#A2A2AB;--accent:#8C96F5;--accent-soft:#2B2E58;--on-accent:#10112A;--shadow:0 6px 20px rgba(0,0,0,.6)}}
+  /* Tokens v2: design/quilldown.pen. Same values as res/values/colors.xml. */
+  :root{--bg:#FAF9F7;--canvas:#EFEDE9;--surface:#fff;--fill:#F0EEEA;--line:#E9E7E2;--text:#1C1C1E;--text2:#8A8A90;--accent:#4457E0;--ink:#1C1C1E;--ink2:#A9A9B1;--glass:rgba(250,249,247,.88);--shadow:0 4px 16px rgba(0,0,0,.12);--shadow-dock:0 10px 28px rgba(0,0,0,.32)}
+  @media (prefers-color-scheme:dark){:root{--bg:#131315;--canvas:#0D0D0F;--surface:#1C1C1F;--fill:#232327;--line:#27272C;--text:#F2F2F3;--text2:#8E8E96;--accent:#8E9BFF;--ink:#2E2E33;--glass:rgba(28,28,31,.88);--shadow:0 4px 16px rgba(0,0,0,.5)}}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;height:100%;overflow:hidden;background:var(--surface2);font-family:Roboto,"Noto Sans",system-ui,sans-serif;color:var(--text)}
-  .ic{width:22px;height:22px;display:block;flex:none}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--canvas);font-family:Inter,Roboto,"Noto Sans",system-ui,sans-serif;color:var(--text)}
+  .ic{width:21px;height:21px;display:block;flex:none}
   button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0}
-  #bars{position:absolute;top:0;left:0;right:0;z-index:5;background:var(--bg)}
-  .bar{display:flex;align-items:center;gap:4px;padding:2px 8px 6px 14px;min-height:52px}
-  .grow{flex:1}
-  .pill{display:flex;align-items:center;gap:4px;height:36px;padding:0 14px;border-radius:18px;background:var(--surface2);font-size:14px;color:var(--text2)}
+  /* Page and action capsules float over the page. The page itself starts at the top of the screen. */
+  #bars{position:absolute;top:0;left:0;right:0;z-index:5;padding:8px 12px 0;pointer-events:none}
+  #bars>*{pointer-events:auto}
+  #nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .cap{display:flex;align-items:center;height:40px;border-radius:20px;background:var(--glass);border:1px solid var(--line);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+  .pill{padding:0 16px;gap:5px;font-size:14px;color:var(--text2)}
   .pill input{width:22px;border:0;background:none;text-align:right;font:inherit;font-weight:700;color:var(--text);padding:0;outline:none}
-  .ibtn{position:relative;width:40px;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center;color:var(--text)}
-  .ibtn:active{background:var(--surface2)}
+  .acts{padding:0 5px}
+  .ibtn{position:relative;width:38px;height:38px;border-radius:19px;display:flex;align-items:center;justify-content:center;color:var(--text)}
+  .ibtn:active{background:var(--fill)}
   .ibtn.on{color:var(--accent)}
-  .ibtn.on svg path{fill:var(--accent-soft)}
-  .ibtn.dirty::after{content:"";position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:4px;background:var(--accent)}
+  .ibtn.on svg path{fill:color-mix(in srgb,var(--accent) 18%,transparent)}
+  .ibtn.dirty::after{content:"";position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:4px;background:var(--accent)}
   .ibtn.saving{color:var(--text2);animation:pulse 1s ease-in-out infinite}
   @keyframes pulse{50%{opacity:.35}}
-  #search{display:none;border-top:1px solid var(--line)}
-  #q{flex:1;min-width:60px;height:36px;border:0;border-radius:18px;background:var(--surface2);padding:0 14px;font-size:15px;color:var(--text);outline:none}
-  #cnt{font-size:12px;color:var(--text2);min-width:48px;text-align:center}
-  #scroller{position:absolute;left:0;right:0;bottom:0;overflow:auto;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
-  #doc{margin:0 auto;padding:6px 10px 130px}
-  .page{position:relative;width:100%;background:#fff;margin:0 0 10px 0;border-radius:2px;box-shadow:0 1px 6px rgba(0,0,0,.22)}
+  #search{display:none;margin-top:8px;padding:0 6px 0 16px;gap:4px}
+  #q{flex:1;min-width:60px;height:38px;border:0;background:none;font-size:15px;color:var(--text);outline:none}
+  #cnt{font-size:12px;color:var(--text2);min-width:44px;text-align:center}
+  #scroller{position:absolute;left:0;right:0;top:0;bottom:0;overflow:auto;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
+  #doc{margin:0 auto;padding:62px 12px 150px}
+  .page{position:relative;width:100%;background:#fff;margin:0 0 12px 0;border-radius:3px;box-shadow:0 1px 8px rgba(0,0,0,.20)}
   .page::before{content:"";display:block}
   .page canvas,.page .hl{position:absolute;left:0;top:0;width:100%;height:100%}
   .ink{pointer-events:none;mix-blend-mode:multiply}
@@ -37,56 +40,57 @@
   .hl{pointer-events:none}
   .hl i{position:absolute;background:rgba(255,213,0,.45)}
   .hl i.cur{background:rgba(255,120,0,.55)}
-  /* Tool dock floats over the page. It never changes the page layout, so choosing a tool does not move anything. */
-  #dockLayer{position:absolute;left:0;right:0;bottom:14px;z-index:6;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
+  /* The tool dock floats over the page. It never changes the page layout, so choosing a tool moves nothing. */
+  #dockLayer{position:absolute;left:0;right:0;bottom:16px;z-index:6;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
   #dockLayer>*{pointer-events:auto}
-  #swatches{display:none;gap:10px;padding:9px 14px;border-radius:22px;background:var(--surface);box-shadow:var(--shadow);align-items:center}
+  #swatches{display:none;gap:14px;padding:0 20px;height:40px;border-radius:20px;background:var(--ink);box-shadow:var(--shadow-dock);align-items:center}
   #swatches.show{display:flex}
-  .sw{width:24px;height:24px;border-radius:50%;border:0;box-shadow:inset 0 0 0 1px rgba(128,128,128,.35)}
-  .sw.on{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--text)}
-  #dock{display:flex;align-items:center;gap:2px;padding:6px;border-radius:32px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
-  .tool{width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;color:var(--text2)}
-  .tool.on{background:var(--accent);color:var(--on-accent)}
+  .sw{width:20px;height:20px;border-radius:50%;border:0;box-shadow:0 0 0 1px rgba(255,255,255,.28)}
+  .sw.on{box-shadow:0 0 0 2px var(--ink),0 0 0 4px #fff}
+  #dock{display:flex;align-items:center;gap:2px;padding:7px 8px;border-radius:32px;background:var(--ink);box-shadow:var(--shadow-dock)}
+  .tool{width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;color:var(--ink2)}
+  .tool.on{background:#fff;color:#1C1C1E}
   .tool:disabled{opacity:.35}
-  .sep{width:1px;height:24px;background:var(--line);margin:0 4px}
-  .panel{position:absolute;z-index:7;left:12px;right:12px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:8px;display:none;max-height:50%;overflow:auto;font-size:15px}
+  .sep{width:1px;height:22px;background:rgba(255,255,255,.2);margin:0 4px}
+  .panel{position:absolute;z-index:7;left:12px;right:12px;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:8px;display:none;max-height:50%;overflow:auto;font-size:15px}
   .panel.show{display:block}
   .row{display:flex;align-items:center;justify-content:space-between;padding:12px 8px;border-bottom:1px solid var(--line)}
   .row:last-child{border-bottom:0}
   .row button{color:var(--accent);font-size:14px;padding:6px 10px}
-  .pbtn{height:40px;padding:0 16px;border-radius:12px;background:var(--accent);color:var(--on-accent);font-weight:600;font-size:15px}
-  #pw{flex:1;height:40px;border:0;border-radius:12px;background:var(--surface2);padding:0 12px;font-size:15px;color:var(--text);outline:none}
+  .pbtn{height:40px;padding:0 18px;border-radius:20px;background:var(--ink);color:#fff;font-weight:600;font-size:15px}
+  #pw{flex:1;height:40px;border:0;border-radius:20px;background:var(--fill);padding:0 16px;font-size:15px;color:var(--text);outline:none}
   #msg{position:absolute;z-index:7;left:0;right:0;top:40%;text-align:center;color:var(--text2)}
 </style></head>
 <body>
 <div id="bars">
-  <div class="bar" id="nav">
-    <label class="pill"><input id="pn" inputmode="numeric" value="1"><span id="pt">/ 0</span></label>
-    <span class="grow"></span>
-    <button class="ibtn" id="bFind" aria-label="Find"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8" /> <path d="m21 21-4.3-4.3" /></svg></button>
-    <button class="ibtn" id="bMark" aria-label="Bookmark"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" /></svg></button>
-    <button class="ibtn" id="bList" aria-label="Bookmarks"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h.01" /> <path d="M3 18h.01" /> <path d="M3 6h.01" /> <path d="M8 12h13" /> <path d="M8 18h13" /> <path d="M8 6h13" /></svg></button>
-    <button class="ibtn" id="bSave" aria-label="Save copy"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /> <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7" /> <path d="M7 3v4a1 1 0 0 0 1 1h7" /></svg></button>
+  <div id="nav">
+    <label class="cap pill"><input id="pn" inputmode="numeric" value="1"><span id="pt">/ 0</span></label>
+    <div class="cap acts">
+      <button class="ibtn" id="bFind" aria-label="Find"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8" /> <path d="m21 21-4.3-4.3" /></svg></button>
+      <button class="ibtn" id="bMark" aria-label="Bookmark"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" /></svg></button>
+      <button class="ibtn" id="bList" aria-label="Bookmarks"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h.01" /> <path d="M3 18h.01" /> <path d="M3 6h.01" /> <path d="M8 12h13" /> <path d="M8 18h13" /> <path d="M8 6h13" /></svg></button>
+      <button class="ibtn" id="bSave" aria-label="Save copy"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /> <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7" /> <path d="M7 3v4a1 1 0 0 0 1 1h7" /></svg></button>
+    </div>
   </div>
-  <div class="bar" id="search">
+  <div class="cap" id="search">
     <input id="q" placeholder="Find in document" autocomplete="off">
     <span id="cnt"></span>
-    <button class="ibtn" id="qPrev" aria-label="Previous"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6" /></svg></button>
-    <button class="ibtn" id="qNext" aria-label="Next"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
-    <button class="ibtn" id="qClose" aria-label="Close"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg></button>
+    <button class="ibtn" id="qPrev" aria-label="Previous"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6" /></svg></button>
+    <button class="ibtn" id="qNext" aria-label="Next"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
+    <button class="ibtn" id="qClose" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg></button>
   </div>
 </div>
 <div id="scroller"><div id="doc"></div></div>
 <div id="dockLayer">
   <div id="swatches"></div>
   <div id="dock">
-    <button class="tool on" data-tool="hand" aria-label="Hand"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2" /> <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2" /> <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8" /> <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" /></svg></button>
-    <button class="tool" data-tool="hl" aria-label="Highlighter"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 11-6 6v3h9l3-3" /> <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" /></svg></button>
-    <button class="tool" data-tool="pen" aria-label="Pen"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /></svg></button>
-    <button class="tool" data-tool="pencil" aria-label="Pencil"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /> <path d="m15 5 4 4" /></svg></button>
-    <button class="tool" data-tool="erase" aria-label="Eraser"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21" /> <path d="M22 21H7" /> <path d="m5 11 9 9" /></svg></button>
+    <button class="tool on" data-tool="hand" aria-label="Hand"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2" /> <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2" /> <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8" /> <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" /></svg></button>
+    <button class="tool" data-tool="hl" aria-label="Highlighter"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 11-6 6v3h9l3-3" /> <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" /></svg></button>
+    <button class="tool" data-tool="pen" aria-label="Pen"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /></svg></button>
+    <button class="tool" data-tool="pencil" aria-label="Pencil"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /> <path d="m15 5 4 4" /></svg></button>
+    <button class="tool" data-tool="erase" aria-label="Eraser"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21" /> <path d="M22 21H7" /> <path d="m5 11 9 9" /></svg></button>
     <span class="sep"></span>
-    <button class="tool" id="bUndo" aria-label="Undo" disabled><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5" /> <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" /></svg></button>
+    <button class="tool" id="bUndo" aria-label="Undo" disabled><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5" /> <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" /></svg></button>
   </div>
 </div>
 <div class="panel" id="listPanel"></div>
