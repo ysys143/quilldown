@@ -321,6 +321,10 @@ xcrun stapler staple Quilldown.dmg
 
 ## Changelog
 
+### v1.2.11
+
+- Android: `.md` and `.txt` files can be edited. **Edit** in the top bar swaps the page for a plain-text editor, **Save** writes the original file, **Done** or Back returns to reading and asks first when there are unsaved changes. A file opened from another app may be read-only to Quilldown; Save then asks you to pick the same file once to allow writing.
+
 ### v1.2.10
 
 - Android: the Open File picker no longer greys out `.hwpx` files on pickers that treat the MIME list as an allow-list (it now offers every file; what opens is decided by the name and content).
