@@ -23,7 +23,7 @@ import java.util.Locale
 /**
  * Single-screen markdown viewer. Loads the same `render.html` + bundled
  * markdown-it / KaTeX / Prism assets used by the macOS build, so rendering
- * fidelity is identical. No editor, no ads, no network.
+ * fidelity is identical. Markdown and plain text can be edited as plain text and saved in place. No ads, no network.
  *
  * Three entry points to open a file:
  *  1. External `ACTION_VIEW` intent (file manager, Drive, share sheet)
@@ -90,6 +90,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
 
         toolbar = findViewById(R.id.toolbar)
         webView = findViewById(R.id.web_view)
+        editor = findViewById(R.id.text_editor)
+        editor.typeface = android.graphics.Typeface.MONOSPACE
         pdfWeb = findViewById(R.id.pdf_web)
         pdf = PdfViewer(this, pdfWeb).also { it.setup() }
         hwpWeb = findViewById(R.id.hwp_web)
@@ -161,6 +163,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
     override fun onBackPressed() {
         if (::slides.isInitialized && slides.fullscreen) { slides.exitFullscreen(); return }
         // From a document, Back goes to the Recent list; from the list it leaves the app.
+        if (editing) { finishEditing(); return }
         if (docKind != "home") { showHome(); return }
         @Suppress("DEPRECATION")
         super.onBackPressed()
@@ -175,6 +178,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
     private fun onMenu(item: android.view.MenuItem): Boolean {
         return when (item.itemId) {
             R.id.action_settings -> { showSettingsSheet(); true }
+            R.id.action_edit -> { if (editing) finishEditing() else startEditing(); true }
+            R.id.action_save -> { saveText(); true }
             R.id.action_search -> {
                 val f = findViewById<android.widget.EditText>(R.id.filter_input)
                 if (f.visibility == View.VISIBLE) { f.setText(""); f.visibility = View.GONE }
@@ -196,6 +201,13 @@ class MainActivity : androidx.activity.ComponentActivity() {
     private var barFg = 0 // current top-bar icon color, set by applyBars
     private var currentIsTxt = false
     private var currentText = ""
+    /** The open text document: where Save writes, and its name for the permission prompt. */
+    private var currentUri: Uri? = null
+    private var currentName = ""
+    private lateinit var editor: android.widget.EditText
+    /** True while the Markdown / plain-text page is swapped for the editor. */
+    private var editing = false
+    private val editorDirty get() = editing && editor.text.toString() != currentText
     private val chrome by lazy { getSharedPreferences("chrome", MODE_PRIVATE) }
     private val dp by lazy { resources.displayMetrics.density }
     private val buttonsHidden get() = chrome.getBoolean("hidden", false)
@@ -221,10 +233,12 @@ class MainActivity : androidx.activity.ComponentActivity() {
 
     private fun showHome() {
         if (docKind == "hwp" && hwp.dirty) { confirmLeaveHwp { goHome() }; return }
+        if (editorDirty) { confirmLeaveText { goHome() }; return }
         goHome()
     }
 
     private fun goHome() {
+        stopEditing()
         if (slides.fullscreen) slides.exitFullscreen()
         if (pdfWeb.visibility == View.VISIBLE) pdf.flush()
         webView.visibility = View.GONE
@@ -252,13 +266,15 @@ class MainActivity : androidx.activity.ComponentActivity() {
         toolbar.navigationIcon = if (open) getDrawable(R.drawable.ic_arrow_left)?.mutate() else null
         if (barFg != 0) toolbar.navigationIcon?.setTint(barFg)
         toolbar.setNavigationOnClickListener { showHome() }
+        toolbar.menu.findItem(R.id.action_edit)?.apply { isVisible = docKind == "text"; title = if (editing) "Done" else "Edit" }
+        toolbar.menu.findItem(R.id.action_save)?.isVisible = docKind == "text" && editing
         val inBar = docKind == "home" || buttonsHidden || gearDocked
         toolbar.menu.findItem(R.id.action_settings)?.isVisible = inBar && !fs
         val gear = findViewById<View>(R.id.fab_settings)
         val rot = findViewById<View>(R.id.fab_rotate)
         val mark = findViewById<View>(R.id.fab_bookmark)
-        gear.visibility = if (open && !inBar && !fs) View.VISIBLE else View.GONE
-        rot.visibility = if (open && !buttonsHidden && !fs) View.VISIBLE else View.GONE
+        gear.visibility = if (open && !inBar && !fs && !editing) View.VISIBLE else View.GONE
+        rot.visibility = if (open && !buttonsHidden && !fs && !editing) View.VISIBLE else View.GONE
         mark.visibility = if (docKind == "pdf" && !buttonsHidden && !fs) View.VISIBLE else View.GONE
         // Lower-right buttons snap into tidy slots instead of floating freely. See normalizeSlots().
         val gFloating = gear.visibility == View.VISIBLE
@@ -552,10 +568,12 @@ class MainActivity : androidx.activity.ComponentActivity() {
      */
     private fun openUri(uri: Uri, persistGrant: Boolean) {
         if (docKind == "hwp" && hwp.dirty) { confirmLeaveHwp { openUriNow(uri, persistGrant) }; return }
+        if (editorDirty) { confirmLeaveText { openUriNow(uri, persistGrant) }; return }
         openUriNow(uri, persistGrant)
     }
 
     private fun openUriNow(uri: Uri, persistGrant: Boolean) {
+        stopEditing()
         // A grant from the picker is persistable. A VIEW intent sometimes offers one too; take it when it does.
         runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
             .recoverCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
@@ -612,6 +630,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
         currentIsTxt = qName.lowercase().endsWith(".txt")
         plainText = currentIsTxt && !getSharedPreferences("app_theme", MODE_PRIVATE).getBoolean("txt_markdown", false)
         currentText = text
+        currentUri = uri
+        currentName = qName
         recent.add(uri, qName, qSize, makePreview(text))
         if (!fromCopy && text.length <= RecentFilesStore.MAX_COPY_BYTES) runCatching { cached.writeText(text) }
         toolbar.title = qName
@@ -727,6 +747,89 @@ class MainActivity : androidx.activity.ComponentActivity() {
         return cleaned.take(200)
     }
 
+    // -----------------------------------------------------------------
+    // Editing Markdown and plain text. Save writes the original file in place, as on macOS.
+    // -----------------------------------------------------------------
+
+    private fun startEditing() {
+        if (docKind != "text") return
+        editing = true
+        val bg = plainStyle.pageBackground()
+        editor.setTextColor(if (barFg != 0) barFg else getColor(R.color.qd_text))
+        if (bg != null) editor.setBackgroundColor(bg) else editor.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+        editor.setText(currentText)
+        webView.visibility = View.GONE
+        editor.visibility = View.VISIBLE
+        editor.requestFocus()
+        editor.setSelection(0)
+        (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).showSoftInput(editor, 0)
+        applyChrome()
+    }
+
+    /** Leaves the editor and shows the page again. Unsaved changes ask first. */
+    private fun finishEditing() {
+        if (editorDirty) { confirmLeaveText { stopEditing(); webView.visibility = View.VISIBLE; inject(currentText) }; return }
+        stopEditing()
+        webView.visibility = View.VISIBLE
+        inject(currentText)
+    }
+
+    /** Hides the editor without asking; callers have already dealt with unsaved text. */
+    private fun stopEditing() {
+        if (!::editor.isInitialized || !editing) return
+        editing = false
+        (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).hideSoftInputFromWindow(editor.windowToken, 0)
+        editor.visibility = View.GONE
+        applyChrome()
+    }
+
+    private fun confirmLeaveText(then: () -> Unit) {
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Save changes?")
+            .setMessage("\"$currentName\" has changes that are not saved.")
+            .setPositiveButton("Save") { _, _ -> saveText(then) }
+            .setNegativeButton("Discard") { _, _ -> then() }
+            .setNeutralButton("Cancel", null)
+            .show()
+    }
+
+    private var afterSave: (() -> Unit)? = null
+
+    private fun saveText(then: (() -> Unit)? = null) {
+        val uri = currentUri ?: return
+        afterSave = then
+        writeText(uri, editor.text.toString(), canAsk = true)
+    }
+
+    private fun writeText(uri: Uri, text: String, canAsk: Boolean) {
+        when (val r = FileActions.writeText(this, uri, text)) {
+            is FileActions.Outcome.Done -> {
+                currentText = text
+                val cached = recent.cacheFile(uri)
+                if (text.length <= RecentFilesStore.MAX_COPY_BYTES) runCatching { cached.writeText(text) }
+                recent.add(uri, currentName, text.toByteArray(Charsets.UTF_8).size.toLong(), makePreview(text))
+                toast("Saved")
+                afterSave?.also { afterSave = null }?.invoke()
+            }
+            FileActions.Outcome.Denied -> {
+                if (!canAsk) { afterSave = null; toast("Android did not allow saving this file.", long = true); return }
+                val entry = recent.load().firstOrNull { it.uri == uri }
+                    ?: RecentFilesStore.Entry(uri, currentName, System.currentTimeMillis(), 0, "")
+                android.app.AlertDialog.Builder(this)
+                    .setTitle("Allow Quilldown to save this file?")
+                    .setMessage("Android needs your permission to change \"$currentName\". Pick the same file in the next screen.")
+                    .setPositiveButton("Allow") { _, _ ->
+                        // Size 0: the check against the picked file compares names only (the saved text may change the size later).
+                        pending = Pending(entry.copy(size = 0), "save", null, text)
+                        regrantLauncher.launch(uri)
+                    }
+                    .setNegativeButton("Cancel") { _, _ -> afterSave = null }
+                    .show()
+            }
+            is FileActions.Outcome.Failed -> { afterSave = null; toast("Could not save: ${r.reason}", long = true) }
+        }
+    }
+
     private fun inject(markdown: String) {
         // JSONObject.quote gives us bullet-proof JS string escaping — mirrors
         // the JSONEncoder approach used on the macOS side.
@@ -838,7 +941,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
 
     // A file the app has no write access to can still be renamed or deleted once the user allows it: they pick that same file
     // again and the picker grants write access. (MediaStore's own consent dialog only works for images, audio and video.)
-    private data class Pending(val entry: RecentFilesStore.Entry, val action: String, val newName: String?)
+    private data class Pending(val entry: RecentFilesStore.Entry, val action: String, val newName: String?, val text: String? = null)
     private var pending: Pending? = null
 
     private val regrantLauncher = registerForActivityResult(
@@ -861,7 +964,11 @@ class MainActivity : androidx.activity.ComponentActivity() {
         runCatching { contentResolver.takePersistableUriPermission(picked, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
         if (picked != p.entry.uri) recent.replace(p.entry.uri, picked, p.entry.name)
         val e = p.entry.copy(uri = picked)
-        if (p.action == "delete") doDelete(e, canAsk = false) else doRename(e, p.newName ?: return@registerForActivityResult, canAsk = false)
+        when (p.action) {
+            "delete" -> doDelete(e, canAsk = false)
+            "save" -> { if (currentUri == p.entry.uri) currentUri = picked; writeText(picked, p.text ?: return@registerForActivityResult, canAsk = false) }
+            else -> doRename(e, p.newName ?: return@registerForActivityResult, canAsk = false)
+        }
     }
 
     /** Asks the user's permission to change a file the app cannot change yet, then continues with the same action. */

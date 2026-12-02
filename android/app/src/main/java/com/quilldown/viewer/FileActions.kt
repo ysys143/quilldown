@@ -51,6 +51,26 @@ object FileActions {
         android.util.Log.w("Quilldown", "rename failed for $uri", e); Outcome.Failed(e.message ?: e.javaClass.simpleName)
     }
 
+    /**
+     * Replaces the whole file with [text] (UTF-8). "wt" truncates first; "w" alone can leave the old tail behind on some
+     * providers when the new text is shorter. A read-only grant ends as [Outcome.Denied] so the caller can ask for access.
+     */
+    fun writeText(context: Context, uri: Uri, text: String): Outcome = try {
+        val bytes = text.toByteArray(Charsets.UTF_8)
+        val out = context.contentResolver.openOutputStream(uri, "wt") ?: throw FileNotFoundException("no stream")
+        out.use { it.write(bytes); it.flush() }
+        Outcome.Done(uri)
+    } catch (e: SecurityException) {
+        android.util.Log.w("Quilldown", "write denied for $uri", e); Outcome.Denied
+    } catch (e: UnsupportedOperationException) {
+        android.util.Log.w("Quilldown", "write unsupported for $uri", e); Outcome.Denied
+    } catch (e: FileNotFoundException) {
+        // Providers report a missing write grant this way too.
+        android.util.Log.w("Quilldown", "write not allowed for $uri", e); Outcome.Denied
+    } catch (e: Exception) {
+        android.util.Log.w("Quilldown", "write failed for $uri", e); Outcome.Failed(e.message ?: e.javaClass.simpleName)
+    }
+
     fun delete(context: Context, uri: Uri): Outcome = try {
         val cr = context.contentResolver
         val ok = if (isDocument(context, uri)) DocumentsContract.deleteDocument(cr, uri) else cr.delete(uri, null, null) > 0

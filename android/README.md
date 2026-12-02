@@ -3,7 +3,7 @@
 Lightweight viewer for Markdown, text, PDF and PowerPoint (`.pptx`). Reuses the exact `render.html` + markdown-it / KaTeX / Prism bundle from the macOS app, wrapped in a thin Kotlin `WebView` shell.
 
 - No ads, no tracking, no network. All rendering is local.
-- Tap a `.md`, `.txt`, `.pdf` or `.pptx` file from any file manager and it opens here. Markdown is viewer-only (the editor is on macOS).
+- Tap a `.md`, `.txt`, `.pdf` or `.pptx` file from any file manager and it opens here. `.md` and `.txt` files can be edited: **Edit** in the top bar swaps the page for a plain text editor, **Save** writes the original file, **Done** goes back to reading (unsaved changes ask first). A file opened from another app may be read-only to Quilldown; Save then asks you to pick the same file once to allow writing.
 - Single source of truth for rendering: Gradle merges `../Quilldown/Resources/` into the APK's assets so the Android build is always in lock-step with the desktop build.
 
 ## Download
@@ -76,7 +76,7 @@ Added on Android:
 
 Not ported (yet):
 
-- Markdown editor
+- Markdown editor with syntax highlighting and split preview (the Android editor is plain text)
 - TOC sidebar
 - Markdown PDF export
 - File watching
